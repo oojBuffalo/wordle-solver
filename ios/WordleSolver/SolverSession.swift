@@ -5,7 +5,7 @@ enum TileMark: Int, CaseIterable, Codable {
     case absent, misplaced, correct
 }
 
-struct GuessRow: Codable, Equatable {
+struct GuessRow: Codable, Hashable {
     let word: String
     let marks: [TileMark]
 }
@@ -16,6 +16,7 @@ struct Advice: Equatable {
     var worst: Int?
     /// True while an exact search may still replace this advice.
     var searching = false
+    var estimated = false
 
     static func optimal(_ word: String, solved: Int, count: Int, total: Int, worst: Int) -> Self {
         let average = String(format: "%.3f", Double(total) / Double(count))
@@ -257,7 +258,7 @@ final class SolverSession {
             return previous
         } else if words.count > 128 && (rules.dictionary != .classic || rules.filtersCandidates) {
             // shortcut: use sampled partitions on large custom boards, resume exact search at 128 candidates.
-            return Advice(word: sampledGuess(from: words), detail: "Estimated · sampled feedback groups")
+            return Advice(word: sampledGuess(from: words), detail: "Estimated · sampled feedback groups", estimated: true)
         }
         return nil
     }
@@ -293,12 +294,6 @@ final class SolverSession {
             }
         }
         return job
-    }
-
-    /// Answer counts per feedback branch of `guess`, largest first, excluding the solving branch.
-    func branchSizes(for guess: String) -> [Int] {
-        Dictionary(grouping: candidates) { WordleFeedback(guess, $0) }
-            .filter { $0.key != 242 }.values.map(\.count).sorted(by: >)
     }
 
     private func sampledGuess(from words: [String]) -> String {

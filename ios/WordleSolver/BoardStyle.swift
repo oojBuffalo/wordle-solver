@@ -31,6 +31,14 @@ extension TileMark {
         }
     }
 
+    var colorName: String {
+        switch self {
+        case .absent: "Gray"
+        case .misplaced: "Yellow"
+        case .correct: "Green"
+        }
+    }
+
     var symbol: String {
         switch self {
         case .absent: "minus"
@@ -79,23 +87,12 @@ struct PrimaryAction: ButtonStyle {
             .font(.headline)
             .foregroundStyle(.white)
             .padding(.horizontal, 15)
+            .padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Paper.button, in: RoundedRectangle(cornerRadius: 6)),
+            .background(Paper.button, in: RoundedRectangle(cornerRadius: 11)),
                      pressed: configuration.isPressed)
             .opacity(enabled ? 1 : 0.45)
             .animation(.smooth(duration: 0.2), value: enabled)
-    }
-}
-
-struct SecondaryAction: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        PressedLabel(label: configuration.label
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 13)
-            .frame(minHeight: 48)
-            .background(Paper.surface, in: RoundedRectangle(cornerRadius: 6))
-            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Paper.ink.opacity(0.6)) },
-                     pressed: configuration.isPressed)
     }
 }
 
@@ -124,6 +121,10 @@ struct Tile: View {
             } else {
                 Text(letter)
                     .font(.system(.title2, design: .serif, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, mark == nil ? 0 : 8)
                     .foregroundStyle(mark?.foreground ?? Paper.ink)
             }
             if let mark {
@@ -146,38 +147,6 @@ struct Tile: View {
             LinearKeyframe(1.0, duration: max(revealDelay, 0.01))
             SpringKeyframe(1.07, duration: 0.12)
             SpringKeyframe(1.0, duration: 0.22)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// The current guess's real feedback branches: one curve per branch, the largest highlighted.
-/// Leaf size follows the share of answers in that branch.
-struct StrategyDiagram: View {
-    /// Answer counts per branch, largest first.
-    var branches: [Int]
-    static let shown = 5
-
-    var body: some View {
-        Canvas { context, size in
-            let leaves = Array(branches.prefix(Self.shown))
-            guard let largest = leaves.first, largest > 0 else { return }
-            let root = CGPoint(x: 4, y: size.height / 2)
-            for (i, count) in leaves.enumerated().reversed() {
-                let y = leaves.count == 1 ? size.height / 2
-                    : 4 + (size.height - 8) * CGFloat(i) / CGFloat(leaves.count - 1)
-                let end = CGPoint(x: size.width - 6, y: y)
-                let color = i == 0 ? Paper.vermilion : Paper.cream.opacity(0.35)
-                // Each branch leaves the root level, then bends toward its leaf.
-                var path = Path()
-                path.move(to: root)
-                path.addCurve(to: end, control1: CGPoint(x: size.width * 0.55, y: root.y),
-                              control2: CGPoint(x: size.width * 0.45, y: y))
-                context.stroke(path, with: .color(color), lineWidth: i == 0 ? 1.5 : 1)
-                let side = 3 + 5 * (Double(count) / Double(largest)).squareRoot()
-                context.fill(Path(CGRect(x: end.x - side / 2, y: y - side / 2, width: side, height: side)), with: .color(color))
-            }
-            context.fill(Path(CGRect(x: root.x - 3, y: root.y - 3, width: 6, height: 6)), with: .color(Paper.cream))
         }
         .accessibilityHidden(true)
     }

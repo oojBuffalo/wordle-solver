@@ -124,18 +124,37 @@ final class StrategyTree {
 
 // MARK: - Views
 
+private struct StrategyBranch: Hashable {
+    let node: StrategyNode
+    let path: [GuessRow]
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.node === rhs.node }
+
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(node)) }
+}
+
 struct StrategyTreeScreen: View {
     let session: SolverSession
+    let onClose: () -> Void
     @State private var tree: StrategyTree
 
-    init(session: SolverSession) {
+    init(session: SolverSession, onClose: @escaping () -> Void) {
         self.session = session
+        self.onClose = onClose
         _tree = State(initialValue: StrategyTree(session: session))
     }
 
     var body: some View {
         Group {
-            if let root = tree.root { StrategyNodeView(node: root, tree: tree, path: []) }
+            if let root = tree.root {
+                StrategyNodeView(node: root, tree: tree, path: [], onClose: onClose)
+            }
+        }
+        .navigationDestination(for: StrategyBranch.self) { branch in
+            StrategyNodeView(node: branch.node, tree: tree, path: branch.path, onClose: onClose)
+        }
+        .navigationDestination(for: GuessRow.self) { row in
+            FeedbackEditor(session: session, initialWord: row.word, initialMarks: row.marks, onSubmit: onClose)
         }
         .onChange(of: session.currentAdvice) { tree.sync() }
     }
@@ -146,157 +165,261 @@ private struct StrategyNodeView: View {
     let tree: StrategyTree
     /// Guesses and feedback from the board's position down to this node.
     let path: [GuessRow]
-    @Environment(\.dismiss) private var dismiss
+    let onClose: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var filter: [TileMark?] = Array(repeating: nil, count: 5)
+    @State private var showAll = false
+
+    private var isFiltering: Bool { filter.contains { $0 != nil } }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
                 if !path.isEmpty { pathRows }
                 header
-                branches
+                if path.count == 1, let row = path.first {
+                    NavigationLink(value: row) {
+                        Label("Use these colors on my board", systemImage: "square.grid.3x3")
+                    }
+                    .buttonStyle(PrimaryAction())
+                }
+                if let guess = node.advice.word, let children = node.children {
+                    outcomeList(for: guess, children: children)
+                }
             }
             .padding(20)
-            .frame(maxWidth: 570)
+            .frame(maxWidth: 500)
             .frame(maxWidth: .infinity)
         }
         .foregroundStyle(Paper.ink)
         .background(Paper.background)
-        .navigationTitle(path.isEmpty ? "Strategy tree" : "Branch")
+        .navigationTitle("Strategy tree")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) } }
         .onAppear { tree.focus(on: node) }
-        .onChange(of: node.advice) { tree.expand(node) }
+        .onChange(of: node.advice) { old, new in
+            if old.word != new.word {
+                filter = Array(repeating: nil, count: 5)
+                showAll = false
+            }
+            tree.expand(node)
+        }
     }
 
     private var pathRows: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            ForEach(Array(path.enumerated()), id: \.offset) { index, row in
-                HStack(spacing: 4) {
-                    let letters = Array(row.word.uppercased())
+        VStack(alignment: .leading, spacing: 8) {
+            Text("If your tiles look like this")
+                .font(.subheadline.weight(.semibold))
+            ForEach(Array(path.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 5) {
+                    let letters = row.word.uppercased().map(String.init)
                     ForEach(0..<5, id: \.self) { column in
-                        Tile(letter: String(letters[column]), mark: row.marks[column]).frame(width: 44)
+                        Tile(letter: letters[column], mark: row.marks[column])
+                            .frame(maxWidth: 42)
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("If you play \(row.word), " + row.marks.map(\.label).joined(separator: ", "))
+                .accessibilityLabel("\(row.word), " + row.marks.map(\.label).joined(separator: ", "))
             }
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 7) {
-                Rectangle().fill(Paper.vermilion).frame(width: 7, height: 7)
-                Text("Turn \(node.depth + 1) · \(node.candidates.count.formatted()) \(node.candidates.count == 1 ? "answer" : "answers")")
-                    .font(.system(.caption, design: .monospaced, weight: .semibold))
-                    .textCase(.uppercase).tracking(1.3)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(node.solved ? "Puzzle solved" : node.turns == 0 ? "Out of turns" :
+                    path.isEmpty ? "Explore this guess" :
+                    node.candidates.count == 1 ? "Only possible answer" : "Try next")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Paper.vermilion)
+            if let word = node.advice.word {
+                Text(word.uppercased())
+                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
             }
-            HStack(spacing: 10) {
-                Text(node.advice.word?.uppercased() ?? "—")
-                    .font(.system(size: 40, weight: .semibold, design: .serif)).tracking(2)
-                    .contentTransition(.opacity)
-                    .animation(.smooth(duration: 0.25), value: node.advice.word)
-                if node.advice.searching { ProgressView().tint(Paper.cream) }
+            if !node.solved {
+                Text("\(node.candidates.count.formatted()) possible \(node.candidates.count == 1 ? "answer" : "answers")")
+                    .font(.callout.weight(.semibold))
             }
-            Rectangle().fill(Paper.cream.opacity(0.25)).frame(height: 1)
-            Text(node.advice.detail).font(.system(.footnote, design: .monospaced))
+            if node.advice.searching {
+                ProgressView(node.advice.word == nil ? "Finding the next guess…" : "Checking this guess…")
+                    .tint(Paper.cream)
+                    .font(.callout)
+            } else if !node.solved, node.turns > 0, node.candidates.count > 1 {
+                Text(node.advice.detail)
+                    .font(.footnote)
+                    .foregroundStyle(Paper.cream.opacity(0.85))
+            }
         }
-        .accessibilityElement(children: .combine)
-        .padding(.horizontal, 18).padding(.vertical, 15)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(Paper.cream)
-        .background(Paper.night, in: RoundedRectangle(cornerRadius: 8))
+        .background(Paper.night, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    @ViewBuilder private var branches: some View {
-        if let children = node.children {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(children.count) \(children.count == 1 ? "branch" : "branches")")
-                    .font(.system(.caption2, design: .monospaced, weight: .medium))
-                    .textCase(.uppercase).tracking(1.05).foregroundStyle(Paper.secondary)
-                    .padding(.bottom, 8)
-                ForEach(Array(children.enumerated()), id: \.element.id) { index, child in
-                    BranchRow(child: child, last: index == children.count - 1) {
-                        StrategyNodeView(node: child, tree: tree,
-                                         path: path + [GuessRow(word: node.advice.word ?? "", marks: child.marks)])
+    private func outcomeList(for guess: String, children: [StrategyNode]) -> some View {
+        let matches = isFiltering ? children.filter { child in
+            zip(filter, child.marks).allSatisfy { wanted, actual in wanted == nil || wanted == actual }
+        } : children
+        let visible = showAll || isFiltering ? matches[...] : matches.prefix(4)
+        let headingLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Find your tile colors")
+                    .font(.system(.title2, design: .serif, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text("Tap a letter to match its color, or browse the outcomes below.")
+                    .font(.callout)
+                    .foregroundStyle(Paper.secondary)
+            }
+            HStack(spacing: 6) {
+                ForEach(Array(guess.uppercased().enumerated()), id: \.offset) { index, letter in
+                    Menu {
+                        Button("Any color", systemImage: "circle.dashed") { filter[index] = nil }
+                        ForEach(TileMark.allCases, id: \.self) { mark in
+                            Button(mark.colorName, systemImage: mark.symbol) { filter[index] = mark }
+                        }
+                    } label: {
+                        Tile(letter: String(letter), mark: filter[index], active: filter[index] != nil)
+                            .frame(maxWidth: 52)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("\(String(letter)), tile \(index + 1)")
+                    .accessibilityValue(filter[index]?.colorName ?? "Any color")
+                }
+            }
+            headingLayout {
+                Text(isFiltering ? "\(matches.count) matching \(matches.count == 1 ? "outcome" : "outcomes")" :
+                        showAll || children.count <= 4 ? "Tile outcomes" : "Common outcomes")
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                if isFiltering {
+                    Button("Clear") { filter = Array(repeating: nil, count: 5) }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Clear tile colors")
+                }
+            }
+
+            if visible.isEmpty {
+                Text("No outcomes match these colors. Change a tile or clear the colors.")
+                    .font(.callout)
+                    .foregroundStyle(Paper.secondary)
+            } else {
+                LazyVStack(spacing: 0) {
+                    ForEach(visible) { child in
+                        let branch = StrategyBranch(node: child, path: path + [GuessRow(word: guess, marks: child.marks)])
+                        NavigationLink(value: branch) {
+                            BranchRow(child: child, last: child === visible.last)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(child.marks.map(\.colorName).joined(separator: ", "))
+                                .accessibilityValue(branchDescription(child))
+                        }
+                        .buttonStyle(Pressable())
                     }
                 }
             }
-        } else if node.solved || node.candidates.count == 1 {
-            EmptyView()
-        } else if node.turns == 0 {
-            Text("No turns left for this branch.").foregroundStyle(Paper.secondary)
-        } else {
-            Text("Branches appear once a guess is found.").foregroundStyle(Paper.secondary)
+
+            if !isFiltering, children.count > visible.count {
+                Button {
+                    showAll = true
+                } label: {
+                    Label("Show all \(children.count) outcomes", systemImage: "chevron.down")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Paper.surface, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Paper.line) }
+                }
+                .buttonStyle(Pressable())
+            }
         }
+    }
+
+    private func branchDescription(_ child: StrategyNode) -> String {
+        if child.solved { return "Puzzle solved" }
+        let count = "\(child.candidates.count) possible \(child.candidates.count == 1 ? "answer" : "answers")"
+        if child.turns == 0 { return "\(count). Out of turns." }
+        if let word = child.advice.word {
+            return "\(count). Try \(word).\(child.advice.searching ? " Provisional guess." : "")"
+        }
+        return "\(count). \(child.advice.searching ? "Next guess pending." : "Next guess unavailable.")"
     }
 }
 
-private struct BranchRow<Destination: View>: View {
+private struct BranchRow: View {
     let child: StrategyNode
     let last: Bool
-    @ViewBuilder let destination: () -> Destination
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let leaf = child.solved || child.candidates.count == 1 || child.turns == 0
-        let content = HStack(spacing: 12) {
-            HStack(spacing: 3) {
-                ForEach(Array(child.marks.enumerated()), id: \.offset) { _, mark in
-                    RoundedRectangle(cornerRadius: 2).fill(mark.color).frame(width: 14, height: 14)
-                }
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return HStack(spacing: 10) {
+            layout {
+                feedback.fixedSize()
+                summary
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(child.solved ? "Solved" : "\(child.candidates.count.formatted()) \(child.candidates.count == 1 ? "answer" : "answers")")
-                    .font(.subheadline.weight(.semibold)).monospacedDigit()
-                Text(subtitle).font(.caption.monospacedDigit()).foregroundStyle(Paper.secondary)
-                    .contentTransition(.opacity)
-                    .animation(.smooth(duration: 0.25), value: subtitle)
-            }
-            Spacer(minLength: 4)
-            if child.advice.searching { ProgressView().controlSize(.small) }
-            Text(child.advice.word?.uppercased() ?? "")
-                .font(.system(.callout, design: .monospaced, weight: .bold))
-                .contentTransition(.opacity)
-                .animation(.smooth(duration: 0.25), value: child.advice.word)
-            if !leaf { Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Paper.secondary) }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.caption.bold())
+                .foregroundStyle(Paper.secondary)
         }
-        .padding(.vertical, 9)
+        .padding(11)
+        .frame(minHeight: 57)
+        .background(Paper.surface, in: RoundedRectangle(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Paper.line) }
+        .padding(.vertical, 4)
         .padding(.leading, 22)
         .background(alignment: .leading) { connector }
-        .frame(minHeight: 48)
+    }
 
-        Group {
-            if leaf {
-                content
-            } else {
-                NavigationLink(destination: destination) { content }.buttonStyle(Pressable())
+    private var feedback: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(child.marks.enumerated()), id: \.offset) { _, mark in
+                Image(systemName: mark.symbol)
+                    .font(.system(size: 8, weight: .bold))
+                    .frame(width: 15, height: 16)
+                    .foregroundStyle(mark.foreground)
+                    .background(mark.color, in: RoundedRectangle(cornerRadius: 3))
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(child.marks.map(\.label).joined(separator: ", "))
-        .accessibilityValue(child.solved || leaf ? "\(child.candidates.count) \(child.candidates.count == 1 ? "answer" : "answers"). \(subtitle)" :
-            "\(child.candidates.count) answers. Next guess \(child.advice.word ?? "pending"). \(child.advice.detail)")
-        .accessibilityAddTraits(leaf ? [] : .isButton)
     }
 
-    private var subtitle: String {
-        if child.solved { return "Puzzle solved" }
-        if child.turns == 0 { return "Out of turns" }
-        if child.candidates.count == 1 { return "Play next to win" }
-        return child.advice.detail
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if child.solved {
+                Text("Puzzle solved").font(.headline)
+            } else {
+                if let word = child.advice.word {
+                    Text("Try \(word.uppercased())").font(.headline)
+                } else if child.turns == 0 {
+                    Text("Out of turns").font(.headline)
+                } else {
+                    Text(child.advice.searching ? "Next guess pending" : "Next guess unavailable")
+                        .font(.subheadline.weight(.semibold))
+                }
+                Text("\(child.candidates.count.formatted()) possible \(child.candidates.count == 1 ? "answer" : "answers")\(child.advice.word != nil && child.advice.searching ? " · provisional" : "")")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Paper.secondary)
+            }
+        }
     }
 
-    // Elbow from the trunk to this branch, echoing the suggestion card's diagram.
     private var connector: some View {
         Canvas { context, size in
+            let trunk = size.width / 4
             var path = Path()
-            path.move(to: CGPoint(x: 5, y: 0))
-            path.addLine(to: CGPoint(x: 5, y: last ? size.height / 2 : size.height))
-            path.move(to: CGPoint(x: 5, y: size.height / 2))
-            path.addLine(to: CGPoint(x: 16, y: size.height / 2))
+            path.move(to: CGPoint(x: trunk, y: 0))
+            path.addLine(to: CGPoint(x: trunk, y: last ? size.height / 2 : size.height))
+            path.move(to: CGPoint(x: trunk, y: size.height / 2))
+            path.addLine(to: CGPoint(x: size.width, y: size.height / 2))
             context.stroke(path, with: .color(Paper.line), lineWidth: 1.5)
         }
-        .frame(width: 18)
+        .frame(width: 22)
         .accessibilityHidden(true)
     }
 }
