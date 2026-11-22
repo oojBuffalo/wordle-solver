@@ -1,0 +1,41 @@
+# Wordle Solver
+
+## Run on iPhone or iPad
+
+Open [WordleSolver.xcodeproj](ios/WordleSolver.xcodeproj) in Xcode 16 or later. Select the **WordleSolver** scheme and an iOS 17+ simulator, then press **⌘R**. To run on your own device, select it as the destination and choose your development team under **Signing & Capabilities**.
+
+Play the suggested word in Wordle, tap **Enter feedback**, then tap the five colors in order. If you played another word, tap **Custom guess**. The app shows matching answers as you enter colors. Tap **Apply feedback** for the next suggestion, or open the board’s menu to undo a guess or start a new puzzle. The opening book, dictionaries and exact search engine run entirely on the device.
+
+**History** shows official daily answers, searchable by word, date, or puzzle number. Today's answer is hidden until you reveal it. The app bundles history from June 19, 2021, checks for missing dates when opened and at the change of day, and requests a daily background refresh. iOS controls when background refresh runs. Pull down in History to retry an update. Downloaded answers stay available offline.
+
+**Filters** on the board lets you choose classic normal mode, classic answers only, or all accepted words. You can include or exclude answers used in the previous N calendar days, weeks, or months and set inclusive minimum and maximum frequencies in occurrences per million words. The lookback ends the day before the play started. Filters narrow possible answers. Every suggested and entered guess must belong to the selected dictionary. Larger custom positions may show an **Estimated** suggestion while smaller positions use the exact solver.
+
+**Dictionary** lists the selected dictionary’s words with both SUBTLEX-US frequency and title coverage. Search for a word or sort the list by frequency or alphabetically. [Frequency data and attribution](data/README.md#five-letter-word-frequency)
+
+**My plays** saves submitted guesses and tile colors on the device, along with timestamps, candidate counts, dictionary settings, and outcomes. Reopening the app resumes the current board. Undo corrects the saved row, and starting a new puzzle keeps the previous play in the archive.
+
+Press **⌘U** in Xcode to run the iOS solver tests.
+
+## Run in a terminal
+
+Run `make play` in a macOS or Linux terminal. The first run builds the search engine. You need Python 3.9+ with curses, Make and a C++17 compiler. The dictionaries and opening strategy are included for offline play.
+
+## Play alongside Wordle
+
+1. Play the suggested word in your puzzle and press **Enter** here. If you played a different word, press **g**, type it and press **Enter**.
+2. Copy the five tiles using **0** for gray, **1** for yellow and **2** for green. You can also click a tile to cycle its color. Press **Enter** to apply.
+3. The board shows the remaining answers and the next guess. Press **/** to browse or filter answers, **u** to undo a row, **r** to start over or **?** for the controls.
+
+## What the solver optimizes
+
+The solver uses normal mode with 12,972 legal guesses, 2,315 equally likely classic answers and six turns. It maximizes the chance of solving before the deadline, then minimizes the expected number of guesses used. A missed answer consumes all remaining turns. The displayed average and maximum count from the next guess, including the guess that solves the puzzle.
+
+From a fresh board the optimal opener is **SALET**. Its decision tree solves every answer in at most five guesses and uses 7,920 guesses across the whole dictionary, an average of **3.421**. That total matches the published lower bound. [Optimality proof, section 5](https://arxiv.org/pdf/2305.09111) · [Strategy and dictionary provenance](data/README.md)
+
+After a custom guess the solver reuses an optimal continuation when the remaining answers match a known branch and enough turns remain. Otherwise it searches the legal guesses and their feedback branches in the background. **Provisional** marks a playable suggestion while that search runs. **Optimal** means the result is proven for the current position. A position with many remaining answers can take longer. If a win is no longer guaranteed, the solver displays how many possible answers its policy can still solve.
+
+Run `make test` to replay the opening strategy across the dictionary and check feedback, live search and input handling.
+
+[Daily Wordle answers by date (CSV)](data/history.csv) · [Archive sources and coverage](data/README.md#daily-answer-history)
+
+[Five-letter word frequencies (CSV)](data/word_frequencies.csv) · [Corpus, measures and historical check](data/README.md#five-letter-word-frequency)

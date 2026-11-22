@@ -1,0 +1,9 @@
+/wordle-engine
+__pycache__/
+xcuserdata/
+DerivedData/
+.DS_Store
+*.xcresult
+.claude/
+.codex/
+.remember/

@@ -1,0 +1,298 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B00000000000000000000001 /* engine.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000001 /* engine.cpp */; settings = {COMPILER_FLAGS = "-O2"; }; };
+		B00000000000000000000002 /* answers.txt in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* answers.txt */; };
+		B00000000000000000000003 /* guesses.txt in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000003 /* guesses.txt */; };
+		B00000000000000000000004 /* book.txt in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000004 /* book.txt */; };
+		B00000000000000000000005 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000005 /* LICENSE */; };
+		B00000000000000000000008 /* history.csv in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000008 /* history.csv */; };
+		B00000000000000000000009 /* word_frequencies.csv in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000009 /* word_frequencies.csv */; };
+		B0000000000000000000000A /* LICENSE-history.txt in Resources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000000A /* LICENSE-history.txt */; };
+		B0000000000000000000000B /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000000B /* README.md */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A00000000000000000000011 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000002;
+			remoteInfo = WordleSolver;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		F00000000000000000000001 /* engine.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = engine.cpp; path = ../engine.cpp; sourceTree = "<group>"; };
+		F00000000000000000000002 /* answers.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = answers.txt; sourceTree = "<group>"; };
+		F00000000000000000000003 /* guesses.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = guesses.txt; sourceTree = "<group>"; };
+		F00000000000000000000004 /* book.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = book.txt; sourceTree = "<group>"; };
+		F00000000000000000000005 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
+		F00000000000000000000006 /* WordleSolver.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WordleSolver.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000000000000000000007 /* WordleSolverTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WordleSolverTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000000000000000000008 /* history.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = "history.csv"; sourceTree = "<group>"; };
+		F00000000000000000000009 /* word_frequencies.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = "word_frequencies.csv"; sourceTree = "<group>"; };
+		F0000000000000000000000A /* LICENSE-history.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-history.txt"; sourceTree = "<group>"; };
+		F0000000000000000000000B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = text; path = "README.md"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A00000000000000000000005 /* WordleSolver */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WordleSolver; sourceTree = "<group>"; };
+		A00000000000000000000006 /* WordleSolverTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = WordleSolverTests; sourceTree = "<group>"; };
+		A00000000000000000000007 /* Native */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Native; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A0000000000000000000000B /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A0000000000000000000000E /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A00000000000000000000004 = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000005 /* WordleSolver */,
+				A00000000000000000000007 /* Native */,
+				F00000000000000000000001 /* engine.cpp */,
+				A00000000000000000000008 /* data */,
+				A00000000000000000000006 /* WordleSolverTests */,
+				A00000000000000000000009 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A00000000000000000000008 /* data */ = {
+			isa = PBXGroup;
+			children = (
+				F00000000000000000000002 /* answers.txt */,
+				F00000000000000000000003 /* guesses.txt */,
+				F00000000000000000000004 /* book.txt */,
+				F00000000000000000000008 /* history.csv */,
+				F00000000000000000000009 /* word_frequencies.csv */,
+				F0000000000000000000000A /* LICENSE-history.txt */,
+				F0000000000000000000000B /* README.md */,
+				F00000000000000000000005 /* LICENSE */,
+			);
+			name = data;
+			path = ../data;
+			sourceTree = "<group>";
+		};
+		A00000000000000000000009 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F00000000000000000000006 /* WordleSolver.app */,
+				F00000000000000000000007 /* WordleSolverTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A00000000000000000000002 /* WordleSolver */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000013;
+			buildPhases = (
+				A0000000000000000000000A /* Sources */,
+				A0000000000000000000000B /* Frameworks */,
+				A0000000000000000000000C /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (
+				A00000000000000000000005 /* WordleSolver */,
+				A00000000000000000000007 /* Native */,
+			);
+			name = WordleSolver;
+			productName = WordleSolver;
+			productReference = F00000000000000000000006 /* WordleSolver.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A00000000000000000000003 /* WordleSolverTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000014;
+			buildPhases = (
+				A0000000000000000000000D /* Sources */,
+				A0000000000000000000000E /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = (A00000000000000000000010 /* WordleSolver */,);
+			fileSystemSynchronizedGroups = (A00000000000000000000006 /* WordleSolverTests */,);
+			name = WordleSolverTests;
+			productName = WordleSolverTests;
+			productReference = F00000000000000000000007 /* WordleSolverTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					A00000000000000000000002 = {CreatedOnToolsVersion = 16.0; };
+					A00000000000000000000003 = {CreatedOnToolsVersion = 16.0; TestTargetID = A00000000000000000000002; };
+				};
+			};
+			buildConfigurationList = A00000000000000000000012;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = A00000000000000000000004;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A00000000000000000000009 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A00000000000000000000002 /* WordleSolver */,
+				A00000000000000000000003 /* WordleSolverTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A0000000000000000000000C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000002 /* answers.txt in Resources */,
+				B00000000000000000000003 /* guesses.txt in Resources */,
+				B00000000000000000000004 /* book.txt in Resources */,
+				B00000000000000000000008 /* history.csv in Resources */,
+				B00000000000000000000009 /* word_frequencies.csv in Resources */,
+				B0000000000000000000000A /* LICENSE-history.txt in Resources */,
+				B0000000000000000000000B /* README.md in Resources */,
+				B00000000000000000000005 /* LICENSE in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A0000000000000000000000A /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000001 /* engine.cpp in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+		A0000000000000000000000D /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A00000000000000000000010 /* WordleSolver */ = {isa = PBXTargetDependency; target = A00000000000000000000002 /* WordleSolver */; targetProxy = A00000000000000000000011; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		C00000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C00000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		C00000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				INFOPLIST_FILE = Info.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Wordle Solver";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.word-games";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = local.wordle.Solver;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = Native/SolverBridge.h;
+			};
+			name = Debug;
+		};
+		C00000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 3;
+				INFOPLIST_FILE = Info.plist;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Wordle Solver";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.word-games";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = local.wordle.Solver;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = Native/SolverBridge.h;
+			};
+			name = Release;
+		};
+		C00000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = local.wordle.Solver.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WordleSolver.app/WordleSolver";
+			};
+			name = Debug;
+		};
+		C00000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = local.wordle.Solver.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WordleSolver.app/WordleSolver";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A00000000000000000000012 /* Build configuration list for PBXProject "WordleSolver" */ = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000001 /* Debug */, C00000000000000000000002 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A00000000000000000000013 /* Build configuration list for PBXNativeTarget "WordleSolver" */ = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000003 /* Debug */, C00000000000000000000004 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A00000000000000000000014 /* Build configuration list for PBXNativeTarget "WordleSolverTests" */ = {isa = XCConfigurationList; buildConfigurations = (C00000000000000000000005 /* Debug */, C00000000000000000000006 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A00000000000000000000001 /* Project object */;
+}
