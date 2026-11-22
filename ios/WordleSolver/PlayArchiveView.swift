@@ -62,7 +62,7 @@ private struct PlayDetail: View {
                             let letters = Array(turn.guess.word.uppercased())
                             ForEach(0..<5, id: \.self) { column in
                                 Tile(letter: String(letters[column]), mark: turn.guess.marks[column])
-                                    .frame(maxWidth: 48, minHeight: 42)
+                                    .frame(maxWidth: 48)
                             }
                         }
                         Text("\(turn.playedAt.formatted(date: .omitted, time: .shortened)) · \(turn.remainingAnswers.formatted()) remaining")

@@ -72,7 +72,6 @@ struct FeedbackEditor: View {
                 } label: {
                     VStack(spacing: 5) {
                         Tile(letter: letters[index], mark: marks[index], active: selected == index)
-                            .frame(height: 56)
                         ZStack {
                             if selected == index {
                                 Capsule().fill(Paper.accent)

@@ -10,10 +10,12 @@ struct GuessRow: Codable, Equatable {
     let marks: [TileMark]
 }
 
-private struct Advice {
+struct Advice: Equatable {
     var word: String?
-    let detail: String
+    var detail: String
     var worst: Int?
+    /// True while an exact search may still replace this advice.
+    var searching = false
 
     static func optimal(_ word: String, solved: Int, count: Int, total: Int, worst: Int) -> Self {
         let average = String(format: "%.3f", Double(total) / Double(count))
@@ -82,6 +84,9 @@ final class SolverSession {
     var candidates: [String] { positions.last?.candidates ?? [] }
     var recommendation: String? { advice.word }
     var detail: String { advice.detail }
+    var currentAdvice: Advice { advice }
+    /// Turns the current position may still use, after any promised maximum.
+    var turnsLeft: Int { positions.last?.turns ?? 0 }
     var finished: Bool { won || history.count == 6 }
     private var won: Bool { history.last?.marks.allSatisfy { $0 == .correct } == true }
 
@@ -216,33 +221,84 @@ final class SolverSession {
     private func recommend() {
         search?.cancel()
         search = nil
-        guard let dictionary = Self.dictionary, let position = positions.last else {
-            advice = Advice(detail: "The offline dictionary is unavailable.")
-            return
-        }
-        let words = position.candidates
+        guard let position = positions.last else { return }
         if won {
             advice = Advice(detail: "Solved in \(history.count)/6")
         } else if position.turns == 0 {
             advice = Advice(detail: "Six guesses used")
+        } else if let instant = instantAdvice(candidates: position.candidates, turns: position.turns) {
+            advice = instant
+        } else {
+            advice = Advice(detail: "Searching for an optimal guess…", searching: true)
+            search = exactSearch(candidates: position.candidates, turns: position.turns,
+                                 on: .global(qos: .userInitiated)) { [weak self] job, result in
+                guard let self, self.search === job else { return }
+                self.advice = result
+                if !result.searching { self.search = nil }
+            }
+        }
+    }
+
+    /// Advice that needs no exact search, or nil when one is required.
+    func instantAdvice(candidates words: [String], turns: Int) -> Advice? {
+        guard let dictionary = Self.dictionary else { return Advice(detail: "The offline dictionary is unavailable.") }
+        if turns == 0 {
+            return Advice(detail: "Out of turns")
         } else if words.isEmpty {
-            advice = Advice(detail: "No candidates. Adjust the dictionary or filters.")
+            return Advice(detail: "No candidates. Adjust the dictionary or filters.")
         } else if words.count == 1 {
-            advice = .optimal(words[0], solved: 1, count: 1, total: 1, worst: 1)
-        } else if position.turns == 1 {
-            advice = .optimal(words[0], solved: 1, count: words.count, total: words.count, worst: 1)
+            return .optimal(words[0], solved: 1, count: 1, total: 1, worst: 1)
+        } else if turns == 1 {
+            return .optimal(words[0], solved: 1, count: words.count, total: words.count, worst: 1)
         } else if rules.dictionary != .answersOnly, let known = dictionary.book[words],
-                  let worst = known.worst, worst <= position.turns {
-            advice = known
-        } else if let previous = cache[position] {
-            advice = previous
+                  let worst = known.worst, worst <= turns {
+            return known
+        } else if let previous = cache[Position(candidates: words, turns: turns)] {
+            return previous
         } else if words.count > 128 && (rules.dictionary != .classic || rules.filtersCandidates) {
             // shortcut: use sampled partitions on large custom boards, resume exact search at 128 candidates.
-            advice = Advice(word: sampledGuess(from: words), detail: "Estimated · sampled feedback groups")
-        } else {
-            let path = rules.dictionary == .answersOnly ? dictionary.catalog.answersPath : dictionary.catalog.guessesPath
-            startSearch(position, guessesPath: path)
+            return Advice(word: sampledGuess(from: words), detail: "Estimated · sampled feedback groups")
         }
+        return nil
+    }
+
+    /// Runs an exact search on `queue`. `deliver` receives provisional advice (searching == true),
+    /// then final or error advice, on the main actor. Cancelled jobs deliver nothing further.
+    func exactSearch(candidates: [String], turns: Int, on queue: DispatchQueue,
+                     deliver: @escaping @MainActor (SolverSearch, Advice) -> Void) -> SolverSearch? {
+        guard let catalog = Self.dictionary?.catalog else { return nil }
+        let path = rules.dictionary == .answersOnly ? catalog.answersPath : catalog.guessesPath
+        let position = Position(candidates: candidates, turns: turns)
+        let dictionary = rules.dictionary
+        let job = SolverSearch()
+        queue.async { [weak self] in
+            do {
+                try job.run(guessesPath: path, candidates: candidates, turns: turns) { word, solved, total, worst in
+                    DispatchQueue.main.async { [weak self] in
+                        if solved < 0 {
+                            deliver(job, Advice(word: word, detail: "Provisional · exact search in progress", searching: true))
+                        } else {
+                            let result = Advice.optimal(word, solved: solved, count: candidates.count,
+                                                        total: total, worst: worst)
+                            // A dictionary switch clears the cache; a late result from the old one must not return.
+                            if self?.rules.dictionary == dictionary { self?.cache[position] = result }
+                            deliver(job, result)
+                        }
+                    }
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    deliver(job, Advice(detail: "Search unavailable. \(error.localizedDescription)"))
+                }
+            }
+        }
+        return job
+    }
+
+    /// Answer counts per feedback branch of `guess`, largest first, excluding the solving branch.
+    func branchSizes(for guess: String) -> [Int] {
+        Dictionary(grouping: candidates) { WordleFeedback(guess, $0) }
+            .filter { $0.key != 242 }.values.map(\.count).sorted(by: >)
     }
 
     private func sampledGuess(from words: [String]) -> String {
@@ -265,35 +321,5 @@ final class SolverSession {
             }
         }
         return best
-    }
-
-    private func startSearch(_ position: Position, guessesPath: String) {
-        let job = SolverSearch()
-        search = job
-        advice = Advice(detail: "Searching for an optimal guess…")
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            do {
-                try job.run(guessesPath: guessesPath, candidates: position.candidates, turns: position.turns) {
-                    [weak self] word, solved, total, worst in
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self, self.search === job else { return }
-                        if solved < 0 {
-                            self.advice = Advice(word: word, detail: "Provisional · exact search in progress")
-                        } else {
-                            self.advice = .optimal(word, solved: solved, count: position.candidates.count,
-                                                   total: total, worst: worst)
-                            self.cache[position] = self.advice
-                            self.search = nil
-                        }
-                    }
-                }
-            } catch {
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, self.search === job else { return }
-                    self.advice = Advice(detail: "Search unavailable. \(error.localizedDescription)")
-                    self.search = nil
-                }
-            }
-        }
     }
 }

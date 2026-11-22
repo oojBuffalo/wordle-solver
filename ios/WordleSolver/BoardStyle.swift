@@ -135,6 +135,7 @@ struct Tile: View {
                     .transition(.opacity)
             }
         }
+        .aspectRatio(1, contentMode: .fit)
         .animation(.smooth(duration: 0.24).delay(reduceMotion ? 0 : revealDelay), value: mark)
         .animation(.smooth(duration: 0.18), value: active)
         // A small pop as the color lands; color still cross-fades with Reduce Motion on.
@@ -150,37 +151,33 @@ struct Tile: View {
     }
 }
 
-// The branching diagram echoes the decision tree used for each recommendation.
+/// The current guess's real feedback branches: one curve per branch, the largest highlighted.
+/// Leaf size follows the share of answers in that branch.
 struct StrategyDiagram: View {
+    /// Answer counts per branch, largest first.
+    var branches: [Int]
+    static let shown = 5
+
     var body: some View {
         Canvas { context, size in
-            let root = CGPoint(x: 0.04, y: 0.5)
-            let middle = [CGPoint(x: 0.34, y: 0.27), CGPoint(x: 0.34, y: 0.76)]
-            let branches = [CGPoint(x: 0.64, y: 0.12), CGPoint(x: 0.64, y: 0.40),
-                            CGPoint(x: 0.64, y: 0.63), CGPoint(x: 0.64, y: 0.92)]
-            let leaves = [0.03, 0.21, 0.40, 0.57, 0.74, 0.95].map { CGPoint(x: 0.96, y: $0) }
-
-            func draw(_ a: CGPoint, _ b: CGPoint, highlighted: Bool = false) {
-                let start = CGPoint(x: a.x * size.width, y: a.y * size.height)
-                let end = CGPoint(x: b.x * size.width, y: b.y * size.height)
-                let color = highlighted ? Paper.vermilion : Paper.cream.opacity(0.29)
+            let leaves = Array(branches.prefix(Self.shown))
+            guard let largest = leaves.first, largest > 0 else { return }
+            let root = CGPoint(x: 4, y: size.height / 2)
+            for (i, count) in leaves.enumerated().reversed() {
+                let y = leaves.count == 1 ? size.height / 2
+                    : 4 + (size.height - 8) * CGFloat(i) / CGFloat(leaves.count - 1)
+                let end = CGPoint(x: size.width - 6, y: y)
+                let color = i == 0 ? Paper.vermilion : Paper.cream.opacity(0.35)
+                // Each branch leaves the root level, then bends toward its leaf.
                 var path = Path()
-                path.move(to: start)
-                let mid = (start.x + end.x) / 2
-                path.addLine(to: CGPoint(x: mid, y: start.y))
-                path.addLine(to: CGPoint(x: mid, y: end.y))
-                path.addLine(to: end)
-                context.stroke(path, with: .color(color), lineWidth: 1)
-                for node in [start, end] {
-                    let box = CGRect(x: node.x - 2, y: node.y - 2, width: 4, height: 4)
-                    context.fill(Path(box), with: .color(color))
-                }
+                path.move(to: root)
+                path.addCurve(to: end, control1: CGPoint(x: size.width * 0.55, y: root.y),
+                              control2: CGPoint(x: size.width * 0.45, y: y))
+                context.stroke(path, with: .color(color), lineWidth: i == 0 ? 1.5 : 1)
+                let side = 3 + 5 * (Double(count) / Double(largest)).squareRoot()
+                context.fill(Path(CGRect(x: end.x - side / 2, y: y - side / 2, width: side, height: side)), with: .color(color))
             }
-            for (i, point) in middle.enumerated() { draw(root, point, highlighted: i == 0) }
-            for (i, point) in branches.enumerated() { draw(middle[i / 2], point, highlighted: i == 1) }
-            for (i, parent) in [0, 0, 1, 2, 2, 3].enumerated() {
-                draw(branches[parent], leaves[i], highlighted: i == 2)
-            }
+            context.fill(Path(CGRect(x: root.x - 3, y: root.y - 3, width: 6, height: 6)), with: .color(Paper.cream))
         }
         .accessibilityHidden(true)
     }

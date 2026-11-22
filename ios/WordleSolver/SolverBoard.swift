@@ -1,13 +1,14 @@
 import SwiftUI
 
 private enum Panel: Identifiable {
-    case feedback(String?), answers, filters, help
+    case feedback(String?), answers, filters, help, tree
     var id: String {
         switch self {
         case .feedback(let word): "feedback-" + (word ?? "")
         case .answers: "answers"
         case .filters: "filters"
         case .help: "help"
+        case .tree: "tree"
         }
     }
 }
@@ -17,7 +18,9 @@ struct SolverBoard: View {
     private var session: SolverSession { library.session }
     @State private var panel: Panel?
     @State private var confirmReset = false
-    @ScaledMetric(relativeTo: .body) private var tileHeight = 52.0
+    @State private var branches: [Int] = []
+    // Square tiles follow the row width, capped so all six rows fit on large screens.
+    @ScaledMetric(relativeTo: .title2) private var tileSide = 60.0
 
     private var turn: Int { min(session.history.count + 1, 6) }
     private var won: Bool { session.history.last?.marks.allSatisfy { $0 == .correct } == true }
@@ -30,7 +33,10 @@ struct SolverBoard: View {
                     if let notice = library.archive.notice {
                         Label(notice, systemImage: "exclamationmark.circle").font(.callout)
                     }
-                    suggestion
+                    Button { panel = .tree } label: { suggestion }
+                        .buttonStyle(Pressable())
+                        .disabled(!canExplore)
+                        .accessibilityRemoveTraits(canExplore ? [] : .isButton)
                     board
                     answersButton
                 }
@@ -64,6 +70,8 @@ struct SolverBoard: View {
                     CandidateSettings(library: library)
                 case .help:
                     SolverHelp()
+                case .tree:
+                    StrategyTreeScreen(session: session)
                 }
             }
             .tint(Paper.accent)
@@ -141,19 +149,34 @@ struct SolverBoard: View {
                     .contentTransition(.opacity)
                     .animation(.smooth(duration: 0.25), value: won ? session.history.last?.word : session.recommendation)
                 Spacer(minLength: 0)
-                StrategyDiagram().frame(maxWidth: 111).frame(height: 47)
+                StrategyDiagram(branches: won ? [] : branches).frame(maxWidth: 110).frame(height: 58)
             }
             Rectangle().fill(Paper.cream.opacity(0.25)).frame(height: 1)
-            Text(session.detail)
-                .font(.system(.footnote, design: .monospaced))
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline) {
+                Text(session.detail)
+                    .font(.system(.footnote, design: .monospaced))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if canExplore {
+                    Label("Tree", systemImage: "chevron.right")
+                        .labelStyle(TrailingIcon())
+                        .font(.system(.footnote, design: .monospaced, weight: .semibold))
+                        .foregroundStyle(Paper.vermilion)
+                }
+            }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityHint(canExplore ? "Opens the strategy tree" : "")
         .padding(.horizontal, 18)
         .padding(.vertical, 15)
         .foregroundStyle(Paper.cream)
         .background(Paper.night, in: RoundedRectangle(cornerRadius: 8))
+        .task(id: "\(session.recommendation ?? "")-\(session.candidates.count)") {
+            branches = session.recommendation.map(session.branchSizes) ?? []
+        }
     }
+
+    private var canExplore: Bool { !session.finished && session.recommendation != nil && session.candidates.count > 1 }
 
     private var board: some View {
         VStack(spacing: 6) {
@@ -179,9 +202,9 @@ struct SolverBoard: View {
                         Tile(letter: letters.isEmpty ? "" : String(letters[column]),
                              mark: row?.marks[column], active: active,
                              revealDelay: Double(column) * 0.06)
+                            .frame(maxWidth: tileSide)
                     }
                 }
-                .frame(height: tileHeight)
                 if active {
                     Button { panel = .feedback(nil) } label: { tiles }
                         .buttonStyle(Pressable())
@@ -236,5 +259,11 @@ struct SolverBoard: View {
             }
             .buttonStyle(SecondaryAction())
         }
+    }
+}
+
+private struct TrailingIcon: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) { configuration.title; configuration.icon.imageScale(.small) }
     }
 }
