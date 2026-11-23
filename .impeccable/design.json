@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-23T00:57:32+00:00",
+  "title": "Design System: Wordle Solver",
+  "extensions": {
+    "colorMeta": {
+      "correct": {
+        "role": "feedback",
+        "displayName": "Wordle Green",
+        "canonical": "oklch(62.6% 0.121 142)",
+        "tonalRamp": [
+          "oklch(15% 0.029 142)",
+          "oklch(26% 0.051 142)",
+          "oklch(38% 0.073 142)",
+          "oklch(49% 0.095 142)",
+          "oklch(61% 0.118 142)",
+          "oklch(72% 0.103 142)",
+          "oklch(84% 0.080 142)",
+          "oklch(95% 0.058 142)"
+        ]
+      },
+      "correct-dark": {
+        "role": "feedback",
+        "displayName": "Wordle Green (dark)",
+        "canonical": "oklch(58.7% 0.111 142)",
+        "tonalRamp": [
+          "oklch(15% 0.033 142)",
+          "oklch(26% 0.054 142)",
+          "oklch(38% 0.074 142)",
+          "oklch(49% 0.094 142)",
+          "oklch(61% 0.108 142)",
+          "oklch(72% 0.087 142)",
+          "oklch(84% 0.067 142)",
+          "oklch(95% 0.047 142)"
+        ]
+      },
+      "misplaced": {
+        "role": "feedback",
+        "displayName": "Wordle Yellow",
+        "canonical": "oklch(76.9% 0.115 97)",
+        "tonalRamp": [
+          "oklch(15% 0.017 97)",
+          "oklch(26% 0.022 97)",
+          "oklch(38% 0.043 97)",
+          "oklch(49% 0.064 97)",
+          "oklch(61% 0.085 97)",
+          "oklch(72% 0.106 97)",
+          "oklch(84% 0.103 97)",
+          "oklch(95% 0.082 97)"
+        ]
+      },
+      "misplaced-dark": {
+        "role": "feedback",
+        "displayName": "Wordle Yellow (dark)",
+        "canonical": "oklch(70.3% 0.121 97)",
+        "tonalRamp": [
+          "oklch(15% 0.018 97)",
+          "oklch(26% 0.036 97)",
+          "oklch(38% 0.058 97)",
+          "oklch(49% 0.080 97)",
+          "oklch(61% 0.102 97)",
+          "oklch(72% 0.117 97)",
+          "oklch(84% 0.095 97)",
+          "oklch(95% 0.073 97)"
+        ]
+      },
+      "absent": {
+        "role": "feedback",
+        "displayName": "Wordle Gray",
+        "canonical": "oklch(58.4% 0.006 229)",
+        "tonalRamp": [
+          "oklch(15% 0.002 229)",
+          "oklch(26% 0.003 229)",
+          "oklch(38% 0.004 229)",
+          "oklch(49% 0.005 229)",
+          "oklch(61% 0.005 229)",
+          "oklch(72% 0.004 229)",
+          "oklch(84% 0.003 229)",
+          "oklch(95% 0.002 229)"
+        ]
+      },
+      "absent-dark": {
+        "role": "feedback",
+        "displayName": "Wordle Gray (dark)",
+        "canonical": "oklch(34.9% 0.003 286)",
+        "tonalRamp": [
+          "oklch(15% 0.002 286)",
+          "oklch(26% 0.003 286)",
+          "oklch(38% 0.003 286)",
+          "oklch(49% 0.003 286)",
+          "oklch(61% 0.002 286)",
+          "oklch(72% 0.001 286)",
+          "oklch(84% 0.001 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "tile-ink-on-yellow": {
+        "role": "neutral",
+        "displayName": "Ink on Yellow",
+        "canonical": "oklch(21.8% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "tile-ink": {
+        "role": "neutral",
+        "displayName": "Tile White",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "oklch(0.0% 0.000 0)",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "ink-dark": {
+        "role": "primary",
+        "displayName": "Ink (dark)",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Ground (dark)",
+        "canonical": "oklch(0.0% 0.000 0)",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "secondary-label": {
+        "role": "neutral",
+        "displayName": "Secondary Label",
+        "canonical": "UIColor.secondaryLabel"
+      },
+      "secondary-label-dark": {
+        "role": "neutral",
+        "displayName": "Secondary Label (dark)",
+        "canonical": "UIColor.secondaryLabel"
+      },
+      "tile-border": {
+        "role": "neutral",
+        "displayName": "Empty Tile Border",
+        "canonical": "oklch(87.5% 0.006 255)",
+        "tonalRamp": [
+          "oklch(15% 0.001 255)",
+          "oklch(26% 0.001 255)",
+          "oklch(38% 0.001 255)",
+          "oklch(49% 0.002 255)",
+          "oklch(61% 0.004 255)",
+          "oklch(72% 0.005 255)",
+          "oklch(84% 0.006 255)",
+          "oklch(95% 0.006 255)"
+        ]
+      },
+      "tile-border-dark": {
+        "role": "neutral",
+        "displayName": "Empty Tile Border (dark)",
+        "canonical": "oklch(34.9% 0.003 286)",
+        "tonalRamp": [
+          "oklch(15% 0.002 286)",
+          "oklch(26% 0.003 286)",
+          "oklch(38% 0.003 286)",
+          "oklch(49% 0.003 286)",
+          "oklch(61% 0.002 286)",
+          "oklch(72% 0.001 286)",
+          "oklch(84% 0.001 286)",
+          "oklch(95% 0.001 286)"
+        ]
+      },
+      "tile-border-typed": {
+        "role": "neutral",
+        "displayName": "Typed Tile Border",
+        "canonical": "oklch(63.2% 0.005 237)",
+        "tonalRamp": [
+          "oklch(15% 0.001 237)",
+          "oklch(26% 0.002 237)",
+          "oklch(38% 0.003 237)",
+          "oklch(49% 0.004 237)",
+          "oklch(61% 0.004 237)",
+          "oklch(72% 0.004 237)",
+          "oklch(84% 0.003 237)",
+          "oklch(95% 0.002 237)"
+        ]
+      },
+      "tile-border-typed-dark": {
+        "role": "neutral",
+        "displayName": "Typed Tile Border (dark)",
+        "canonical": "oklch(45.6% 0.002 248)",
+        "tonalRamp": [
+          "oklch(15% 0.001 248)",
+          "oklch(26% 0.001 248)",
+          "oklch(38% 0.002 248)",
+          "oklch(49% 0.002 248)",
+          "oklch(61% 0.002 248)",
+          "oklch(72% 0.001 248)",
+          "oklch(84% 0.001 248)",
+          "oklch(95% 0.000 248)"
+        ]
+      },
+      "disabled-fill": {
+        "role": "neutral",
+        "displayName": "Disabled Fill",
+        "canonical": "UIColor.tertiarySystemFill"
+      },
+      "disabled-fill-dark": {
+        "role": "neutral",
+        "displayName": "Disabled Fill (dark)",
+        "canonical": "UIColor.tertiarySystemFill"
+      },
+      "problem": {
+        "role": "error",
+        "displayName": "Problem Red",
+        "canonical": "UIColor.systemRed"
+      },
+      "problem-dark": {
+        "role": "error",
+        "displayName": "Problem Red (dark)",
+        "canonical": "UIColor.systemRed"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The next suggested or solved word; 46pt heavy scaled relative to Large Title, tracking 0.08em, uppercase."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Live count line, Submit capsule, full-height paint keys, tree row titles. SwiftUI .headline."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "List and help prose. SwiftUI .body."
+      },
+      "word": {
+        "displayName": "Word",
+        "purpose": "A word as a list row: body bold, tracking 2pt, uppercase."
+      },
+      "subheadline": {
+        "displayName": "Subheadline",
+        "purpose": "Certainty claim, guidance, secondary capsule (semibold), text links (semibold)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Footnote and caption metadata: frequencies, dates, counts, tabular figures."
+      },
+      "tile-letter": {
+        "displayName": "Tile Letter",
+        "purpose": "Bold at 58% of tile width; 30px shown for the 52pt phone tile."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "press",
+        "value": "opacity 0.7, scale 0.97; snappy 0.1s in / 0.22s out",
+        "purpose": "Every custom button and tile tap. Reduce Motion drops the scale."
+      },
+      {
+        "name": "tile-flip",
+        "value": "rotateX 0 -> 70deg (0.09s) -> 0 (0.16s), cubic keyframes, perspective 0.4",
+        "purpose": "A color landing on a tile. Reduce Motion: 0.2s ease-in-out cross-fade."
+      },
+      {
+        "name": "tile-select",
+        "value": "smooth 0.15s",
+        "purpose": "Selected tile border change."
+      },
+      {
+        "name": "count",
+        "value": "snappy 0.25s, numericText content transition",
+        "purpose": "The live answer count falling while painting."
+      },
+      {
+        "name": "word-swap",
+        "value": "smooth 0.3s, interpolate content transition",
+        "purpose": "Headline word changing when the search refines."
+      },
+      {
+        "name": "enable",
+        "value": "smooth 0.2s",
+        "purpose": "Primary capsule switching between disabled and enabled."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "horizontalSizeClass .compact: column max 440pt, tile cap 52pt"
+      },
+      {
+        "name": "regular",
+        "value": "horizontalSizeClass .regular: column max 560pt, tile cap 78pt, column centered vertically"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Board Tiles",
+      "kind": "custom",
+      "refersTo": "tile-correct",
+      "description": "Flat square tiles: empty, typed, selected, and the three painted states.",
+      "html": "<div class=\"ds-tiles\"><span class=\"ds-tile ds-tile-absent\">S</span><span class=\"ds-tile ds-tile-misplaced\">H</span><span class=\"ds-tile ds-tile-typed ds-tile-selected\">L</span><span class=\"ds-tile ds-tile-typed\">T</span><span class=\"ds-tile ds-tile-correct\">E</span></div><div class=\"ds-tiles\"><span class=\"ds-tile\"></span><span class=\"ds-tile\"></span><span class=\"ds-tile\"></span><span class=\"ds-tile\"></span><span class=\"ds-tile\"></span></div>",
+      "css": ".ds-tiles { display: flex; gap: 6px; margin-bottom: 6px; } .ds-tile { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; font: 700 30px -apple-system, system-ui, 'SF Pro Text', sans-serif; color: #000; border: 2px solid #D3D6DA; box-sizing: border-box; transition: border-color .15s, border-width .15s; } .ds-tile-typed { border-color: #878A8C; } .ds-tile-selected { border: 3px solid #000; } .ds-tile-correct { background: #5A9A54; color: #fff; border: none; } .ds-tile-misplaced { background: #C9B458; color: #1A1A1A; border: none; } .ds-tile-absent { background: #787C7E; color: #fff; border: none; }"
+    },
+    {
+      "name": "Paint Keys",
+      "kind": "custom",
+      "refersTo": "paint-key-correct",
+      "description": "Gray, Yellow, Green keys that paint the selected tile; the only way colors get entered.",
+      "html": "<div class=\"ds-keys\"><button class=\"ds-key ds-key-absent\">Gray</button><button class=\"ds-key ds-key-misplaced\">Yellow</button><button class=\"ds-key ds-key-correct\">Green</button></div>",
+      "css": ".ds-keys { display: flex; gap: 8px; width: 340px; } .ds-key { flex: 1; height: 54px; border: none; border-radius: 6px; font: 600 17px -apple-system, system-ui, 'SF Pro Text', sans-serif; color: #fff; cursor: pointer; transition: opacity .1s, transform .1s; } .ds-key:focus-visible { outline: 2px solid #000; outline-offset: 2px; } .ds-key:active { opacity: .7; transform: scale(.97); } .ds-key-absent { background: #787C7E; } .ds-key-misplaced { background: #C9B458; color: #1A1A1A; } .ds-key-correct { background: #5A9A54; }"
+    },
+    {
+      "name": "Primary Action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled ink capsule per screen: Submit, New puzzle.",
+      "html": "<button class=\"ds-btn-primary\">Submit</button>",
+      "css": ".ds-btn-primary { width: 340px; min-height: 50px; padding: 0 20px; border: none; border-radius: 9999px; background: #000; color: #fff; font: 600 17px -apple-system, system-ui, 'SF Pro Text', sans-serif; cursor: pointer; transition: opacity .1s, transform .1s; } .ds-btn-primary:focus-visible { outline: 2px solid #000; outline-offset: 3px; } .ds-btn-primary:active { opacity: .7; transform: scale(.97); } "
+    },
+    {
+      "name": "Primary Action Disabled",
+      "kind": "button",
+      "refersTo": "button-primary-disabled",
+      "description": "Submit before all five tiles are painted.",
+      "html": "<button class=\"ds-btn-primary-off\" disabled>Submit</button>",
+      "css": ".ds-btn-primary-off { width: 340px; min-height: 50px; padding: 0 20px; border: none; border-radius: 9999px; background: rgba(118,118,128,.12); color: rgba(60,60,67,.6); font: 600 17px -apple-system, system-ui, 'SF Pro Text', sans-serif; }"
+    },
+    {
+      "name": "Secondary Action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined ink capsule one step below the primary.",
+      "html": "<button class=\"ds-btn-secondary\">Undo last guess</button>",
+      "css": ".ds-btn-secondary { width: 340px; min-height: 44px; padding: 0 16px; background: transparent; border: 1px solid rgba(0,0,0,.85); border-radius: 9999px; color: #000; font: 600 15px -apple-system, system-ui, 'SF Pro Text', sans-serif; cursor: pointer; transition: opacity .1s, transform .1s; } .ds-btn-secondary:focus-visible { outline: 2px solid #000; outline-offset: 3px; } .ds-btn-secondary:active { opacity: .7; transform: scale(.97); } "
+    },
+    {
+      "name": "Live Count",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Headline word with the falling answer count and the certainty claim.",
+      "html": "<div class=\"ds-head\"><div class=\"ds-word\">DELTA</div><button class=\"ds-count\"><s>12</s> <span class=\"ds-arrow\">&rarr;</span> <b>9</b> answers fit <svg width=\"10\" height=\"14\" viewBox=\"0 0 10 14\"><path d=\"M2 1l6 6-6 6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\"/></svg></button><div class=\"ds-claim\">Optimal &middot; 2.083 avg &middot; 3 max</div></div>",
+      "css": ".ds-head { text-align: center; font-family: -apple-system, system-ui, 'SF Pro Text', sans-serif; } .ds-word { font: 800 46px -apple-system, system-ui, 'SF Pro Text', sans-serif; letter-spacing: .08em; line-height: 1; color: #000; } .ds-count { margin-top: 6px; min-height: 34px; background: none; border: none; font: 600 17px -apple-system, system-ui, 'SF Pro Text', sans-serif; font-variant-numeric: tabular-nums; color: #000; cursor: pointer; } .ds-count s, .ds-arrow { color: rgba(60,60,67,.6); } .ds-count b { font-weight: 700; } .ds-count:focus-visible { outline: 2px solid #000; } .ds-count:active { opacity: .7; transform: scale(.97); } .ds-claim { font-size: 15px; color: rgba(60,60,67,.6); }"
+    },
+    {
+      "name": "Pattern Chips",
+      "kind": "chip",
+      "refersTo": "pattern-chip",
+      "description": "Five letterless squares showing one feedback outcome in tree rows.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-chips\"><i style=\"background:#787C7E\"></i><i style=\"background:#C9B458\"></i><i style=\"background:#787C7E\"></i><i style=\"background:#787C7E\"></i><i style=\"background:#5A9A54\"></i></span><span><b>Then DELTA</b><small>12 answers</small></span></div>",
+      "css": ".ds-row { display: flex; align-items: center; gap: 14px; font-family: -apple-system, system-ui, 'SF Pro Text', sans-serif; padding: 10px 16px; background: #fff; } .ds-chips { display: flex; gap: 2px; } .ds-chips i { width: 16px; height: 16px; display: block; } .ds-row b { display: block; font-size: 17px; font-weight: 600; letter-spacing: 1px; } .ds-row small { font-size: 13px; color: rgba(60,60,67,.6); font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Board Is the Interface",
+    "overview": "**Creative North Star: \"The Board Is the Interface\"**\n\nThe app is the Wordle category standard played straight, held to NYT Games polish. Everything that is not the board is plain iOS: system white or black grounds, system labels, SF Pro, inline navigation bars, native menus, alerts, sheets, searchable lists and a floating tab bar. Against that quiet shell the only color on screen is Wordle's own feedback language: green, yellow and gray on flat square tiles. The next word is set huge and heavy above a 6\u00d75 grid; the open row already holds its letters, and the player paints them in place with three keys that wear the same colors.\n\nDensity is low on the Solver tab (one centered column, one job per turn) and native-normal everywhere else (inset grouped lists). The shell is monochrome by doctrine: the app tint is `.primary`, so links, toolbar icons and tab selection render in ink, never in an accent hue. Depth comes from the system (sheets, menus, the tab bar's material), never from the app's own surfaces.\n\nThis system replaced an earlier cream, serif and terracotta look; nothing of it remains and nothing of it should return.",
+    "keyCharacteristics": [
+      "Ink on white (white on black in dark mode); no brand accent anywhere in the chrome.",
+      "Feedback colors appear only where they mean feedback: tiles, paint keys, pattern chips.",
+      "Flat square tiles with 2pt borders; the selected tile takes a 3pt ink border.",
+      "One filled ink capsule per screen for the committing action.",
+      "SF Pro only, heavy for the word, bold for letters, semibold for actions.",
+      "Native lists, menus, alerts, sheets and tabs carry every secondary task."
+    ],
+    "rules": [
+      {
+        "name": "The Tile Language Rule",
+        "body": "Green, yellow and gray mean Wordle feedback and nothing else. They never decorate, never mark success or selection in the chrome, and never appear on a surface that is not a tile, a paint key or a pattern chip.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Tint Rule",
+        "body": "The app tint is the primary label color. No accent hue for links, toolbar items or tabs; interactivity reads from SF Symbols, chevrons and weight.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-On-Yellow Rule",
+        "body": "Yellow surfaces carry near-black letters; green and gray carry white. A new feedback surface follows the same pairing.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "SF Pro only, through system text styles wherever a role allows it. No second typeface, no serif, no custom display face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Uppercase Word Rule",
+        "body": "Any word the solver plays or lists is uppercase and tracked (0.08em display, 1\u20132pt in rows). Sentences and labels stay sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The System Depth Rule",
+        "body": "If something needs to float, it is a system sheet, menu or alert. App-drawn surfaces stay flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the chrome monochrome: tint `.primary`, system background, system labels.",
+      "**Do** use the paired dynamic value for every color (`correct` / `correct-dark` and so on); never a single static hex.",
+      "**Do** put yellow letters in near-black ink and green or gray letters in white.",
+      "**Do** reuse `Tile`, `PaintKeys` and `PatternChips` wherever feedback appears, so the tile language has one implementation.",
+      "**Do** give each screen at most one ink capsule, with the outline capsule or a text link for everything below it.",
+      "**Do** honor Reduce Motion (flip becomes cross-fade, no press scale) and Differentiate Without Color (tile symbols)."
+    ],
+    "donts": [
+      "**Don't** use green, yellow or gray outside tiles, paint keys and pattern chips, and never as success, warning or accent colors in the chrome.",
+      "**Don't** introduce an accent hue, a second typeface, or the retired cream, serif and terracotta palette.",
+      "**Don't** round tiles or chips; only keys (6pt) and capsules are rounded.",
+      "**Don't** add shadows, gradients or custom blurred surfaces; floating UI is a system sheet, menu or alert.",
+      "**Don't** replace native lists, menus, alerts or tabs with custom cards.",
+      "**Don't** copy the NYT Games name, logo or typefaces; only its polish level is the bar."
+    ]
+  }
+}

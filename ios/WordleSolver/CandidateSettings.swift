@@ -72,7 +72,7 @@ struct CandidateSettings: View {
                     Text("The window ends on \(DailyAnswer.dayKey(cutoff)), the day before this puzzle.")
                     if (library.history.entries.last?.date ?? "") < DailyAnswer.dayKey(cutoff) {
                         Text("History is incomplete for this window. Refresh the History tab for full coverage.")
-                            .foregroundStyle(Paper.accent)
+                            .foregroundStyle(Theme.problem)
                     }
                 }
             }
@@ -89,10 +89,10 @@ struct CandidateSettings: View {
                     let count = library.session.candidateCount(for: rules, recentWords: library.recentWords(for: rules))
                     LabeledContent("Matching candidates", value: count.formatted())
                 } else {
-                    Text("Enter a positive lookback and a valid frequency range.").foregroundStyle(Paper.accent)
+                    Text("Enter a positive lookback and a valid frequency range.").foregroundStyle(Theme.problem)
                 }
                 if let error {
-                    Text(error).foregroundStyle(Paper.accent)
+                    Text(error).foregroundStyle(Theme.problem)
                 }
                 Button("Clear candidate filters") {
                     draft.recent = .any
@@ -106,8 +106,6 @@ struct CandidateSettings: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .scrollContentBackground(.hidden)
-        .background(Paper.background)
         .navigationTitle("Candidate filters")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -54,7 +54,7 @@ struct WordleSolverApp: App {
                 NavigationStack { PlayArchiveView(archive: library.archive) }
                     .tabItem { Label("My plays", systemImage: "tray.full") }
             }
-            .tint(Paper.accent)
+            .tint(.primary)
             .task(id: phase) {
                 guard phase == .active else { return }
                 await refreshHistory()

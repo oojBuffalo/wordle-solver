@@ -32,28 +32,31 @@ struct DailyHistoryView: View {
                                 Button("Reveal today’s answer") { revealedDay = today }
                             } else {
                                 Text(row.answer.uppercased())
-                                    .font(.system(.body, design: .monospaced, weight: .semibold))
+                                    .font(.body.weight(.bold)).tracking(2)
                                 if let alternate = row.alternate {
                                     Text("Also recorded as \(alternate.uppercased())").font(.caption)
                                 }
                             }
-                            Text(row.date).font(.caption).foregroundStyle(Paper.secondary)
+                            Text(Self.readable(row.date)).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Text("#\(row.puzzle.formatted(.number.grouping(.never)))")
-                            .font(.system(.caption, design: .monospaced)).foregroundStyle(Paper.secondary)
+                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
-                    .listRowBackground(Paper.surface)
                 }
             }
         }
-        .tint(Paper.accent)
-        .scrollContentBackground(.hidden)
-        .background(Paper.background)
+        .tint(.primary)
         .navigationTitle("Wordle history")
         .searchable(text: $query, prompt: "Word, date or puzzle number")
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .refreshable { await history.refresh() }
+    }
+
+    /// "2026-11-21" reads as "Sat, Nov 21, 2026"; the stored key stays ISO for search.
+    private static func readable(_ key: String) -> String {
+        guard let date = try? Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day().parse(key) else { return key }
+        return date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: .gmt).weekday(.abbreviated))
     }
 }

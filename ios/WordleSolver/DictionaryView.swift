@@ -29,7 +29,7 @@ struct DictionaryView: View {
                 ForEach(matches, id: \.self) { word in
                     frequencyRow(word)
                 }
-                if matches.isEmpty { Text("No matching words").foregroundStyle(Paper.secondary) }
+                if matches.isEmpty { Text("No matching words").foregroundStyle(.secondary) }
             } header: { Text("\(matches.count.formatted()) words") }
         }
         .navigationTitle("Dictionary")
@@ -43,13 +43,11 @@ struct DictionaryView: View {
         .searchable(text: $query, prompt: "Find a word")
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
-        .scrollContentBackground(.hidden)
-        .background(Paper.background)
         .onChange(of: session.rules.dictionary, initial: true) {
             sortByFrequency()
         }
         .sheet(isPresented: $showSettings) {
-            NavigationStack { CandidateSettings(library: library) }.tint(Paper.accent)
+            NavigationStack { CandidateSettings(library: library) }.tint(.primary)
         }
     }
 
@@ -67,13 +65,13 @@ struct DictionaryView: View {
     private func frequencyRow(_ word: String) -> some View {
         HStack {
             Text(word.uppercased())
-                .font(.system(.body, design: .monospaced, weight: .semibold))
+                .font(.body.weight(.bold)).tracking(2)
             Spacer()
             if let metric = library.session.frequency(of: word) {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("\(metric.perMillion.formatted()) / M").font(.subheadline.monospacedDigit())
                     Text("\(metric.titlePercent.formatted())% coverage")
-                        .font(.caption.monospacedDigit()).foregroundStyle(Paper.secondary)
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(metric.perMillion.formatted()) occurrences per million, \(metric.titlePercent.formatted()) percent title coverage")

@@ -1,18 +1,12 @@
 import SwiftUI
 
-enum Paper {
-    static let background = color(0xF8F6EF, 0x191D20)
-    static let surface = color(0xFFFDF8, 0x242A2D)
-    static let ink = color(0x242C32, 0xF5F1E6)
-    static let secondary = color(0x62665F, 0xBFBCB1)
-    static let line = color(0xD6D5C9, 0x464D4D)
-    static let accent = color(0xAB402C, 0xFFA48D)
-    static let button = Color(red: 0.62, green: 0.22, blue: 0.15)
-    static let night = Color(red: 0.13, green: 0.17, blue: 0.20)
-    static let cream = Color(red: 0.98, green: 0.96, blue: 0.89)
-    static let vermilion = Color(red: 1, green: 0.56, blue: 0.42)
+/// Native system colors carry the chrome; only the tiles bring their own.
+enum Theme {
+    static let tileBorder = dynamic(0xD3D6DA, 0x3A3A3C)
+    static let tileBorderTyped = dynamic(0x878A8C, 0x565758)
+    static let problem = Color(uiColor: .systemRed)
 
-    private static func color(_ light: Int, _ dark: Int) -> Color {
+    static func dynamic(_ light: Int, _ dark: Int) -> Color {
         Color(uiColor: UIColor { traits in
             let rgb = traits.userInterfaceStyle == .dark ? dark : light
             return UIColor(red: CGFloat(rgb >> 16) / 255,
@@ -47,15 +41,19 @@ extension TileMark {
         }
     }
 
+    /// Wordle's feedback language, with the green deepened so white letters keep 3:1.
     var color: Color {
         switch self {
-        case .absent: Color(red: 0.34, green: 0.37, blue: 0.38)
-        case .misplaced: Color(red: 0.96, green: 0.78, blue: 0.42)
-        case .correct: Color(red: 0.18, green: 0.40, blue: 0.31)
+        case .absent: Theme.dynamic(0x787C7E, 0x3A3A3C)
+        case .misplaced: Theme.dynamic(0xC9B458, 0xB59F3B)
+        case .correct: Theme.dynamic(0x5A9A54, 0x538D4E)
         }
     }
 
-    var foreground: Color { self == .misplaced ? Paper.night : .white }
+    /// Yellow is too light for white letters, so it carries ink instead.
+    var foreground: Color { self == .misplaced ? Color(white: 0.1) : .white }
+
+    var next: TileMark { TileMark(rawValue: (rawValue + 1) % 3)! }
 }
 
 /// Shared press feedback: a quick dim plus a slight shrink, which Reduce Motion skips.
@@ -79,74 +77,120 @@ private struct PressedLabel<Label: View>: View {
     }
 }
 
+/// The one filled action per screen: an ink capsule.
 struct PrimaryAction: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         PressedLabel(label: configuration.label
             .font(.headline)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 15)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Paper.button, in: RoundedRectangle(cornerRadius: 11)),
+            .foregroundStyle(enabled ? Color(uiColor: .systemBackground) : Color.secondary)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(enabled ? Color.primary : Color(uiColor: .tertiarySystemFill), in: Capsule()),
                      pressed: configuration.isPressed)
-            .opacity(enabled ? 1 : 0.45)
             .animation(.smooth(duration: 0.2), value: enabled)
+    }
+}
+
+/// Outlined capsule for everything one step below the primary action.
+struct SecondaryAction: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PressedLabel(label: configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .overlay { Capsule().strokeBorder(Color.primary.opacity(0.85), lineWidth: 1) },
+                     pressed: configuration.isPressed)
     }
 }
 
 struct Tile: View {
     var letter: String
     var mark: TileMark?
-    var active = false
-    /// Staggers a row's color reveal from left to right.
-    var revealDelay = 0.0
+    /// The open row's tile that the paint keys will color next.
+    var selected = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(mark?.color ?? (active ? Paper.surface : .clear))
+            Rectangle()
+                .fill(mark?.color ?? .clear)
                 .overlay {
-                    if mark == nil {
-                        RoundedRectangle(cornerRadius: 3)
-                            .strokeBorder(active ? Paper.accent : Paper.line, lineWidth: active ? 1.4 : 1)
+                    if mark == nil || selected {
+                        Rectangle().strokeBorder(border, lineWidth: selected ? 3 : 2)
                     }
                 }
-            if letter.isEmpty {
-                if active {
-                    Capsule().fill(Paper.accent.opacity(0.6)).frame(width: 9, height: 2)
-                }
-            } else {
+            // Letters scale with the tile so iPad's bigger board keeps phone proportions.
+            GeometryReader { proxy in
                 Text(letter)
-                    .font(.system(.title2, design: .serif, weight: .bold))
+                    .font(.system(size: proxy.size.width * 0.58, weight: .bold))
+                    .minimumScaleFactor(0.3)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                    .padding(.horizontal, 4)
-                    .padding(.bottom, mark == nil ? 0 : 8)
-                    .foregroundStyle(mark?.foreground ?? Paper.ink)
+                    .foregroundStyle(mark?.foreground ?? .primary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            if let mark {
+            if let mark, withoutColor {
                 Image(systemName: mark.symbol)
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(mark.foreground)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(4)
-                    .transition(.opacity)
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .animation(.smooth(duration: 0.24).delay(reduceMotion ? 0 : revealDelay), value: mark)
-        .animation(.smooth(duration: 0.18), value: active)
-        // A small pop as the color lands; color still cross-fades with Reduce Motion on.
-        .keyframeAnimator(initialValue: 1.0, trigger: reduceMotion ? nil : mark) { content, scale in
-            content.scaleEffect(mark == nil ? 1 : scale)
+        .animation(.smooth(duration: 0.15), value: selected)
+        // A quarter flip lands each color, like a tile turning over; Reduce Motion cross-fades instead.
+        .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? nil : mark) { content, angle in
+            content.rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0), perspective: 0.4)
         } keyframes: { _ in
-            // A zero-length keyframe yields a NaN scale and hides the tile.
-            LinearKeyframe(1.0, duration: max(revealDelay, 0.01))
-            SpringKeyframe(1.07, duration: 0.12)
-            SpringKeyframe(1.0, duration: 0.22)
+            CubicKeyframe(70, duration: 0.09)
+            CubicKeyframe(0, duration: 0.16)
+        }
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : nil, value: mark)
+        .accessibilityHidden(true)
+    }
+
+    private var border: Color {
+        if selected { return .primary }
+        return letter.isEmpty ? Theme.tileBorder : Theme.tileBorderTyped
+    }
+}
+
+/// Gray, yellow and green keys: the one way colors get painted, on the board and in the tree.
+struct PaintKeys: View {
+    var height: CGFloat = 54
+    let paint: (TileMark) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(TileMark.allCases, id: \.self) { mark in
+                Button { paint(mark) } label: {
+                    Text(mark.colorName)
+                        .font(height < 50 ? .subheadline.weight(.semibold) : .headline)
+                        .foregroundStyle(mark.foreground)
+                        .frame(maxWidth: .infinity, minHeight: height)
+                        .background(mark.color, in: RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(Pressable())
+                .accessibilityLabel("Paint \(mark.colorName.lowercased())")
+            }
+        }
+    }
+}
+
+/// Five small squares showing one feedback pattern.
+struct PatternChips: View {
+    let marks: [TileMark]
+    var side: CGFloat = 14
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
+                Rectangle().fill(mark.color).frame(width: side, height: side)
+            }
         }
         .accessibilityHidden(true)
     }
