@@ -109,9 +109,9 @@ struct CandidateSettings: View {
         .navigationTitle("Candidate filters")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Apply") {
+                Button("Apply", role: .confirm) {
                     guard let rules = parsedRules else { return }
                     do {
                         try library.apply(rules)

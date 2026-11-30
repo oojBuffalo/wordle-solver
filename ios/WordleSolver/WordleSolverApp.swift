@@ -45,14 +45,10 @@ struct WordleSolverApp: App {
     var body: some Scene {
         WindowGroup {
             TabView {
-                SolverBoard(library: library)
-                    .tabItem { Label("Solver", systemImage: "square.grid.3x3") }
-                NavigationStack { DailyHistoryView(history: library.history) }
-                    .tabItem { Label("History", systemImage: "calendar") }
-                NavigationStack { DictionaryView(library: library) }
-                    .tabItem { Label("Dictionary", systemImage: "character.book.closed") }
-                NavigationStack { PlayArchiveView(archive: library.archive) }
-                    .tabItem { Label("My plays", systemImage: "tray.full") }
+                Tab("Solver", systemImage: "square.grid.3x3") { SolverBoard(library: library) }
+                Tab("History", systemImage: "calendar") { NavigationStack { DailyHistoryView(history: library.history) } }
+                Tab("Dictionary", systemImage: "character.book.closed") { NavigationStack { DictionaryView(library: library) } }
+                Tab("My plays", systemImage: "tray.full") { NavigationStack { PlayArchiveView(archive: library.archive) } }
             }
             .tint(.primary)
             .task(id: phase) {

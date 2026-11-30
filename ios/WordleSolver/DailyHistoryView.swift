@@ -46,7 +46,6 @@ struct DailyHistoryView: View {
                 }
             }
         }
-        .tint(.primary)
         .navigationTitle("Wordle history")
         .searchable(text: $query, prompt: "Word, date or puzzle number")
         .autocorrectionDisabled()

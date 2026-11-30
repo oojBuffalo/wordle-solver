@@ -189,9 +189,26 @@ private struct StrategyNodeView: View {
             }
         }
         .listSectionSpacing(.compact)
+        .environment(\.marksOnCard, true)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: onClose) } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close, action: onClose) } }
+        // Same thumb zone as the board's Submit; the outcomes scroll beneath it.
+        .safeAreaBar(edge: .bottom) {
+            if path.count == 1, let row = path.first {
+                Button { apply(row) } label: {
+                    Text("Submit these colors")
+                        .font(.headline)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.primary)
+                .controlSize(.extraLarge)
+                .buttonSizing(.flexible)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
+            }
+        }
         .onAppear { tree.focus(on: node) }
         .onChange(of: node.advice) { old, new in
             if old.word != new.word {
@@ -218,13 +235,10 @@ private struct StrategyNodeView: View {
                 HStack(spacing: 4) {
                     ForEach(0..<5, id: \.self) { Tile(letter: letters[$0], mark: row.marks[$0]).frame(width: 40) }
                 }
+                // Centered like the filter tiles below it.
+                .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(row.word), " + row.marks.map(\.colorName).joined(separator: ", "))
-            }
-            if path.count == 1, let row = path.first {
-                Button("Submit these colors") { apply(row) }
-                    .buttonStyle(PrimaryAction())
-                    .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
             }
         } header: { Text("If Wordle shows") }
     }
@@ -258,7 +272,7 @@ private struct StrategyNodeView: View {
                         .accessibilityAddTraits(index == selected ? .isSelected : [])
                     }
                 }
-                PaintKeys(height: 40) { mark in
+                PaintKeys(style: .flat, height: 40) { mark in
                     filter[selected] = mark
                     if selected < 4 { selected += 1 }
                 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-23T00:57:32+00:00",
+  "generatedAt": "2026-11-28T12:00:00+00:00",
   "title": "Design System: Wordle Solver",
   "extensions": {
     "colorMeta": {
@@ -92,6 +92,21 @@
           "oklch(72% 0.001 286)",
           "oklch(84% 0.001 286)",
           "oklch(95% 0.001 286)"
+        ]
+      },
+      "absent-on-card": {
+        "role": "feedback",
+        "displayName": "Card Gray",
+        "canonical": "oklch(58.4% 0.006 229)",
+        "tonalRamp": [
+          "oklch(15% 0.002 229)",
+          "oklch(26% 0.003 229)",
+          "oklch(38% 0.004 229)",
+          "oklch(49% 0.005 229)",
+          "oklch(61% 0.005 229)",
+          "oklch(72% 0.004 229)",
+          "oklch(84% 0.003 229)",
+          "oklch(95% 0.002 229)"
         ]
       },
       "tile-ink-on-yellow": {
@@ -254,25 +269,35 @@
           "oklch(95% 0.000 248)"
         ]
       },
-      "disabled-fill": {
-        "role": "neutral",
-        "displayName": "Disabled Fill",
-        "canonical": "UIColor.tertiarySystemFill"
-      },
-      "disabled-fill-dark": {
-        "role": "neutral",
-        "displayName": "Disabled Fill (dark)",
-        "canonical": "UIColor.tertiarySystemFill"
-      },
       "problem": {
         "role": "error",
         "displayName": "Problem Red",
-        "canonical": "UIColor.systemRed"
+        "canonical": "oklch(53.3% 0.194 29)",
+        "tonalRamp": [
+          "oklch(15% 0.072 29)",
+          "oklch(26% 0.141 29)",
+          "oklch(38% 0.164 29)",
+          "oklch(49% 0.186 29)",
+          "oklch(61% 0.179 29)",
+          "oklch(72% 0.158 29)",
+          "oklch(84% 0.134 29)",
+          "oklch(95% 0.068 29)"
+        ]
       },
       "problem-dark": {
         "role": "error",
         "displayName": "Problem Red (dark)",
-        "canonical": "UIColor.systemRed"
+        "canonical": "oklch(70.7% 0.185 26)",
+        "tonalRamp": [
+          "oklch(15% 0.049 26)",
+          "oklch(26% 0.102 26)",
+          "oklch(38% 0.125 26)",
+          "oklch(49% 0.145 26)",
+          "oklch(61% 0.167 26)",
+          "oklch(72% 0.183 26)",
+          "oklch(84% 0.160 26)",
+          "oklch(95% 0.084 26)"
+        ]
       }
     },
     "typographyMeta": {
@@ -280,9 +305,13 @@
         "displayName": "Display",
         "purpose": "The next suggested or solved word; 46pt heavy scaled relative to Large Title, tracking 0.08em, uppercase."
       },
+      "key-label": {
+        "displayName": "Key Label",
+        "purpose": "Color name on every paint key, glass or flat: Title 3 bold (20pt), large text for white on gray and green. Dock keys inset it 10pt and cap it at xxx-Large (26pt)."
+      },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Live count line, Submit capsule, full-height paint keys, tree row titles. SwiftUI .headline."
+        "purpose": "Live count line, the committing capsule (Submit, New puzzle, Submit these colors), tree row titles. SwiftUI .headline."
       },
       "body": {
         "displayName": "Body",
@@ -294,7 +323,7 @@
       },
       "subheadline": {
         "displayName": "Subheadline",
-        "purpose": "Certainty claim, guidance, secondary capsule (semibold), text links (semibold)."
+        "purpose": "Certainty claim and finished text; dock status text and the revert capsule in semibold."
       },
       "label": {
         "displayName": "Label",
@@ -310,7 +339,7 @@
       {
         "name": "press",
         "value": "opacity 0.7, scale 0.97; snappy 0.1s in / 0.22s out",
-        "purpose": "Every custom button and tile tap. Reduce Motion drops the scale."
+        "purpose": "Tiles, the count line, flat keys and solid-mode keys. Reduce Motion drops the scale. Glass controls press with interactive glass instead."
       },
       {
         "name": "tile-flip",
@@ -320,12 +349,12 @@
       {
         "name": "tile-select",
         "value": "smooth 0.15s",
-        "purpose": "Selected tile border change."
+        "purpose": "Selected tile border change, and the typing insertion point moving (static, never blinks)."
       },
       {
         "name": "count",
         "value": "snappy 0.25s, numericText content transition",
-        "purpose": "The live answer count falling while painting."
+        "purpose": "The live answer count falling while painting; the dock's 'Paint N more' countdown."
       },
       {
         "name": "word-swap",
@@ -333,19 +362,29 @@
         "purpose": "Headline word changing when the search refines."
       },
       {
-        "name": "enable",
-        "value": "smooth 0.2s",
-        "purpose": "Primary capsule switching between disabled and enabled."
+        "name": "dock",
+        "value": "smooth 0.35s, extraBounce 0.04; glassEffectID morphs, materialize (keys out), matchedGeometry (revert)",
+        "purpose": "Every dock state change: status to Submit, finish, revert capsule. Reduce Motion: ease-in-out 0.2s, glass transitions identity."
+      },
+      {
+        "name": "waiting-debounce",
+        "value": "0.2s",
+        "purpose": "Delay before the dock shows 'Finding the best word\u2026', so a fast next word never flashes it."
+      },
+      {
+        "name": "reject-shake",
+        "value": "offset x -6 (0.06s) -> 6 (0.08s) -> -3 (0.07s) -> 0 (0.09s), cubic keyframes; error haptic",
+        "purpose": "A typed fifth letter that is not a legal guess, and Done on that row. Letters stay. Reduce Motion: haptic only, no shake."
       }
     ],
     "breakpoints": [
       {
         "name": "compact",
-        "value": "horizontalSizeClass .compact: column max 440pt, tile cap 52pt"
+        "value": "horizontalSizeClass .compact: column and dock max 440pt, tile cap 52pt (floor 40pt, fits the viewport)"
       },
       {
         "name": "regular",
-        "value": "horizontalSizeClass .regular: column max 560pt, tile cap 78pt, column centered vertically"
+        "value": "horizontalSizeClass .regular: column and dock max 560pt, tile cap 78pt, column centered vertically"
       }
     ]
   },
@@ -359,36 +398,52 @@
       "css": ".ds-tiles { display: flex; gap: 6px; margin-bottom: 6px; } .ds-tile { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; font: 700 30px -apple-system, system-ui, 'SF Pro Text', sans-serif; color: #000; border: 2px solid #D3D6DA; box-sizing: border-box; transition: border-color .15s, border-width .15s; } .ds-tile-typed { border-color: #878A8C; } .ds-tile-selected { border: 3px solid #000; } .ds-tile-correct { background: #5A9A54; color: #fff; border: none; } .ds-tile-misplaced { background: #C9B458; color: #1A1A1A; border: none; } .ds-tile-absent { background: #787C7E; color: #fff; border: none; }"
     },
     {
-      "name": "Paint Keys",
+      "name": "Typing Row",
+      "kind": "custom",
+      "refersTo": "tile-placeholder",
+      "description": "The open row as the input while typing: a word about to be replaced in secondary letters on empty borders, the 3pt ink insertion point on the slot the next letter fills, and a dashed typed border on the letter Delete trims.",
+      "html": "<div class=\"ds-tiles\"><span class=\"ds-tile ds-tile-caret ds-tile-ph\">C</span><span class=\"ds-tile ds-tile-ph\">R</span><span class=\"ds-tile ds-tile-ph\">A</span><span class=\"ds-tile ds-tile-ph\">N</span><span class=\"ds-tile ds-tile-ph ds-tile-trim\">E</span></div><div class=\"ds-tiles\"><span class=\"ds-tile ds-tile-typed\">T</span><span class=\"ds-tile ds-tile-typed\">R</span><span class=\"ds-tile ds-tile-caret\"></span><span class=\"ds-tile\"></span><span class=\"ds-tile\"></span></div>",
+      "css": ".ds-tiles { display: flex; gap: 6px; margin-bottom: 6px; } .ds-tile { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; font: 700 30px -apple-system, system-ui, 'SF Pro Text', sans-serif; color: #000; border: 2px solid #D3D6DA; box-sizing: border-box; transition: border-color .15s, border-width .15s; } .ds-tile-typed { border-color: #878A8C; } .ds-tile-ph { color: rgba(60,60,67,.6); } .ds-tile-trim { border: 2px dashed #878A8C; } .ds-tile-caret { border: 3px solid #000; }"
+    },
+    {
+      "name": "Paint Keys (dock)",
       "kind": "custom",
       "refersTo": "paint-key-correct",
-      "description": "Gray, Yellow, Green keys that paint the selected tile; the only way colors get entered.",
-      "html": "<div class=\"ds-keys\"><button class=\"ds-key ds-key-absent\">Gray</button><button class=\"ds-key ds-key-misplaced\">Yellow</button><button class=\"ds-key ds-key-correct\">Green</button></div>",
-      "css": ".ds-keys { display: flex; gap: 8px; width: 340px; } .ds-key { flex: 1; height: 54px; border: none; border-radius: 6px; font: 600 17px -apple-system, system-ui, 'SF Pro Text', sans-serif; color: #fff; cursor: pointer; transition: opacity .1s, transform .1s; } .ds-key:focus-visible { outline: 2px solid #000; outline-offset: 2px; } .ds-key:active { opacity: .7; transform: scale(.97); } .ds-key-absent { background: #787C7E; } .ds-key-misplaced { background: #C9B458; color: #1A1A1A; } .ds-key-correct { background: #5A9A54; }"
+      "description": "Gray, Yellow, Green capsules of regular glass tinted with the tile colors; exact solid fills under Reduce Transparency or Increase Contrast.",
+      "html": "<div class=\"ds-glass-stage\"><div class=\"ds-keys\"><button class=\"ds-key ds-key-absent\">Gray</button><button class=\"ds-key ds-key-misplaced\">Yellow</button><button class=\"ds-key ds-key-correct\">Green</button></div></div>",
+      "css": ".ds-glass-stage { padding: 12px; background: linear-gradient(180deg,#fff 0,#fff 40%,#eef0f2 100%); width: 360px; } .ds-keys { display: flex; gap: 10px; } .ds-key { flex: 1; height: 54px; border: none; border-radius: 9999px; font: 700 20px -apple-system, system-ui, 'SF Pro Text', sans-serif; color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.6), inset 0 1px 1px rgba(255,255,255,.5); transition: transform .2s cubic-bezier(.3,1.4,.5,1), filter .2s; } .ds-key:hover { filter: brightness(1.05); } .ds-key:focus-visible { outline: 2px solid #000; outline-offset: 2px; } .ds-key:active { transform: scale(1.06); filter: brightness(1.12); } .ds-key-absent { background: rgba(120,124,126,.92); } .ds-key-misplaced { background: rgba(201,180,88,.92); color: #1A1A1A; } .ds-key-correct { background: rgba(90,154,84,.92); }"
     },
     {
-      "name": "Primary Action",
-      "kind": "button",
-      "refersTo": "button-primary",
-      "description": "The one filled ink capsule per screen: Submit, New puzzle.",
-      "html": "<button class=\"ds-btn-primary\">Submit</button>",
-      "css": ".ds-btn-primary { width: 340px; min-height: 50px; padding: 0 20px; border: none; border-radius: 9999px; background: #000; color: #fff; font: 600 17px -apple-system, system-ui, 'SF Pro Text', sans-serif; cursor: pointer; transition: opacity .1s, transform .1s; } .ds-btn-primary:focus-visible { outline: 2px solid #000; outline-offset: 3px; } .ds-btn-primary:active { opacity: .7; transform: scale(.97); } "
+      "name": "Dock Status Capsule",
+      "kind": "custom",
+      "refersTo": "dock-primary",
+      "description": "The primary capsule before the row is complete: untinted regular glass, static primary-color text, beside the keyboard circle.",
+      "html": "<div class=\"ds-glass-stage\"><div class=\"ds-dockrow\"><div class=\"ds-status\">Paint 2 more</div><button class=\"ds-circle\" aria-label=\"Type a word\"><svg width=\"24\" height=\"18\" viewBox=\"0 0 24 18\"><rect x=\"1\" y=\"1\" width=\"22\" height=\"16\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M5 6h2M9 6h2M13 6h2M17 6h2M5 10h2M9 10h2M13 10h2M17 10h2M7 13.5h10\" stroke=\"currentColor\" stroke-width=\"2\"/></svg></button></div></div>",
+      "css": ".ds-glass-stage { padding: 12px; background: linear-gradient(180deg,#fff 0,#fff 40%,#eef0f2 100%); width: 360px; } .ds-dockrow { display: flex; gap: 10px; } .ds-status { flex: 1; min-height: 52px; display: flex; align-items: center; justify-content: center; padding: 0 16px; border-radius: 9999px; font: 600 15px -apple-system, system-ui, 'SF Pro Text', sans-serif; color: #000; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.7), inset 0 1px 1px rgba(255,255,255,.8); } .ds-circle { width: 52px; height: 52px; border: none; border-radius: 50%; color: #000; display: flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.7), inset 0 1px 1px rgba(255,255,255,.8); transition: transform .2s cubic-bezier(.3,1.4,.5,1), filter .2s; } .ds-circle:hover { filter: brightness(1.03); } .ds-circle:focus-visible { outline: 2px solid #000; outline-offset: 2px; } .ds-circle:active { transform: scale(1.08); }"
     },
     {
-      "name": "Primary Action Disabled",
+      "name": "Dock Submit",
       "kind": "button",
-      "refersTo": "button-primary-disabled",
-      "description": "Submit before all five tiles are painted.",
-      "html": "<button class=\"ds-btn-primary-off\" disabled>Submit</button>",
-      "css": ".ds-btn-primary-off { width: 340px; min-height: 50px; padding: 0 20px; border: none; border-radius: 9999px; background: rgba(118,118,128,.12); color: rgba(60,60,67,.6); font: 600 17px -apple-system, system-ui, 'SF Pro Text', sans-serif; }"
+      "refersTo": "dock-primary-commit",
+      "description": "The one committing control: the same capsule turns ink-tinted interactive glass and reads Submit (or New puzzle), label pinned to the ground color; an exact solid ink fill with a separator rim under Reduce Transparency or Increase Contrast.",
+      "html": "<div class=\"ds-glass-stage\"><button class=\"ds-submit\">Submit</button></div>",
+      "css": ".ds-glass-stage { padding: 12px; background: linear-gradient(180deg,#fff 0,#fff 40%,#eef0f2 100%); width: 360px; } .ds-submit { width: 100%; min-height: 52px; padding: 0 16px; border: none; border-radius: 9999px; background: rgba(0,0,0,.9); color: #fff; font: 600 17px -apple-system, system-ui, 'SF Pro Text', sans-serif; cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.25), inset 0 1px 1px rgba(255,255,255,.2); transition: transform .2s cubic-bezier(.3,1.4,.5,1), filter .2s; } .ds-submit:hover { background: rgba(0,0,0,.84); } .ds-submit:focus-visible { outline: 2px solid #000; outline-offset: 3px; } .ds-submit:active { transform: scale(1.04); }"
     },
     {
-      "name": "Secondary Action",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Outlined ink capsule one step below the primary.",
-      "html": "<button class=\"ds-btn-secondary\">Undo last guess</button>",
-      "css": ".ds-btn-secondary { width: 340px; min-height: 44px; padding: 0 16px; background: transparent; border: 1px solid rgba(0,0,0,.85); border-radius: 9999px; color: #000; font: 600 15px -apple-system, system-ui, 'SF Pro Text', sans-serif; cursor: pointer; transition: opacity .1s, transform .1s; } .ds-btn-secondary:focus-visible { outline: 2px solid #000; outline-offset: 3px; } .ds-btn-secondary:active { opacity: .7; transform: scale(.97); } "
+      "name": "Dock Problem",
+      "kind": "custom",
+      "refersTo": "dock-primary-problem",
+      "description": "The primary capsule when no answer fits or an action failed: problem red with a filled triangle, keys stay live.",
+      "html": "<div class=\"ds-glass-stage\"><div class=\"ds-problem\"><svg width=\"16\" height=\"15\" viewBox=\"0 0 16 15\"><path d=\"M8 0.5L15.5 14.5H0.5Z\" fill=\"currentColor\"/><path d=\"M8 5v4.5M8 11.2v1.3\" stroke=\"#fff\" stroke-width=\"1.8\"/></svg>No answer fits these colors</div></div>",
+      "css": ".ds-glass-stage { padding: 12px; background: linear-gradient(180deg,#fff 0,#fff 40%,#eef0f2 100%); width: 360px; } .ds-problem { min-height: 52px; display: flex; gap: 8px; align-items: center; justify-content: center; padding: 0 16px; border-radius: 9999px; font: 600 15px -apple-system, system-ui, 'SF Pro Text', sans-serif; color: #C4271C; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.7), inset 0 1px 1px rgba(255,255,255,.8); }"
+    },
+    {
+      "name": "Paint Keys (flat)",
+      "kind": "custom",
+      "refersTo": "paint-key-flat",
+      "description": "The strategy tree's filter keys: 40pt, 6pt corners, solid fills inside a list row; never glass.",
+      "html": "<div class=\"ds-fkeys\"><button class=\"ds-fkey ds-fkey-absent\">Gray</button><button class=\"ds-fkey ds-fkey-misplaced\">Yellow</button><button class=\"ds-fkey ds-fkey-correct\">Green</button></div>",
+      "css": ".ds-fkeys { display: flex; gap: 8px; width: 320px; padding: 12px 16px; background: #fff; } .ds-fkey { flex: 1; height: 40px; border: none; border-radius: 6px; font: 700 20px -apple-system, system-ui, 'SF Pro Text', sans-serif; color: #fff; cursor: pointer; transition: opacity .1s, transform .1s; } .ds-fkey:focus-visible { outline: 2px solid #000; outline-offset: 2px; } .ds-fkey:active { opacity: .7; transform: scale(.97); } .ds-fkey-absent { background: #787C7E; } .ds-fkey-misplaced { background: #C9B458; color: #1A1A1A; } .ds-fkey-correct { background: #5A9A54; }"
     },
     {
       "name": "Live Count",
@@ -409,24 +464,25 @@
   ],
   "narrative": {
     "northStar": "The Board Is the Interface",
-    "overview": "**Creative North Star: \"The Board Is the Interface\"**\n\nThe app is the Wordle category standard played straight, held to NYT Games polish. Everything that is not the board is plain iOS: system white or black grounds, system labels, SF Pro, inline navigation bars, native menus, alerts, sheets, searchable lists and a floating tab bar. Against that quiet shell the only color on screen is Wordle's own feedback language: green, yellow and gray on flat square tiles. The next word is set huge and heavy above a 6\u00d75 grid; the open row already holds its letters, and the player paints them in place with three keys that wear the same colors.\n\nDensity is low on the Solver tab (one centered column, one job per turn) and native-normal everywhere else (inset grouped lists). The shell is monochrome by doctrine: the app tint is `.primary`, so links, toolbar icons and tab selection render in ink, never in an accent hue. Depth comes from the system (sheets, menus, the tab bar's material), never from the app's own surfaces.\n\nThis system replaced an earlier cream, serif and terracotta look; nothing of it remains and nothing of it should return.",
+    "overview": "**Creative North Star: \"The Board Is the Interface\"**\n\nThe app is the Wordle category standard played straight, held to NYT Games polish, on iOS 26's Liquid Glass. The Solver has two layers. The content layer is the board: the next word set huge and heavy, the live count and the honest certainty claim, and a 6\u00d75 grid of flat square tiles whose open row already holds its letters and takes a typed word in place when the player played something else. None of it is glass. The control layer is one dock that floats in the thumb zone above the system glass tab bar: three paint keys tinted with Wordle's own colors, and under them one wide capsule that reads out the turn (\"Paint 3 more\") and on the fifth paint fills with ink and reads \"Submit\". Everything that is not this turn's job (undo, strategy tree, options) is a system glass toolbar button.\n\nDensity is low on the Solver tab (one centered column, one job per turn) and native-normal everywhere else (inset grouped lists under system glass bars). The shell is monochrome by doctrine: the app tint is `.primary`, so toolbar glyphs, tab selection and the committing capsule render in ink, never in an accent hue. Against that quiet shell the only color on screen is Wordle's feedback language: green, yellow and gray on tiles, keys and pattern chips.\n\nThis system replaced an earlier cream, serif and terracotta look, and then its own flat ink-capsule painter; nothing of either should return.",
     "keyCharacteristics": [
       "Ink on white (white on black in dark mode); no brand accent anywhere in the chrome.",
       "Feedback colors appear only where they mean feedback: tiles, paint keys, pattern chips.",
       "Flat square tiles with 2pt borders; the selected tile takes a 3pt ink border.",
-      "One filled ink capsule per screen for the committing action.",
-      "SF Pro only, heavy for the word, bold for letters, semibold for actions.",
+      "Glass is the control layer only: system chrome, the Solver dock and the tree's bottom Submit.",
+      "One ink-tinted glass capsule per screen for the committing action; status lives inside it.",
+      "SF Pro only, heavy for the word, bold for letters and keys, semibold for actions.",
       "Native lists, menus, alerts, sheets and tabs carry every secondary task."
     ],
     "rules": [
       {
         "name": "The Tile Language Rule",
-        "body": "Green, yellow and gray mean Wordle feedback and nothing else. They never decorate, never mark success or selection in the chrome, and never appear on a surface that is not a tile, a paint key or a pattern chip.",
+        "body": "Green, yellow and gray mean Wordle feedback and nothing else. They never decorate, never mark success or selection in the chrome, and never appear on a surface that is not a tile, a paint key or a pattern chip. Paint keys may be tinted glass; under Reduce Transparency or Increase Contrast they are exact solid fills.",
         "section": "colors"
       },
       {
         "name": "The Ink Tint Rule",
-        "body": "The app tint is the primary label color. No accent hue for links, toolbar items or tabs; interactivity reads from SF Symbols, chevrons and weight.",
+        "body": "The app tint is the primary label color. No accent hue for toolbar items, tabs or prominent buttons; interactivity reads from SF Symbols, glass and weight.",
         "section": "colors"
       },
       {
@@ -445,25 +501,38 @@
         "section": "typography"
       },
       {
-        "name": "The System Depth Rule",
-        "body": "If something needs to float, it is a system sheet, menu or alert. App-drawn surfaces stay flat.",
+        "name": "The Primary-On-Glass Rule",
+        "body": "Text on glass is primary ink, problem red, or the pinned ground color on ink; never secondary label, and never on clear glass.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glass Layer Rule",
+        "body": "Glass is the control layer only: system bars, toolbar items, menus, alerts, partial sheets, the Solver dock, the tree's bottom Submit. Content (tiles, words, numbers, list rows) is never glass. No glass inside a ScrollView or List. No glass on glass. No app-drawn shadows or blurs.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** keep the chrome monochrome: tint `.primary`, system background, system labels.",
+      "**Do** keep the chrome monochrome: tint `.primary`, system background, system labels, system glass.",
       "**Do** use the paired dynamic value for every color (`correct` / `correct-dark` and so on); never a single static hex.",
       "**Do** put yellow letters in near-black ink and green or gray letters in white.",
       "**Do** reuse `Tile`, `PaintKeys` and `PatternChips` wherever feedback appears, so the tile language has one implementation.",
-      "**Do** give each screen at most one ink capsule, with the outline capsule or a text link for everything below it.",
-      "**Do** honor Reduce Motion (flip becomes cross-fade, no press scale) and Differentiate Without Color (tile symbols)."
+      "**Do** give each screen at most one ink-tinted glass capsule, and put the reason it is unavailable inside it.",
+      "**Do** apply `glassEffect` to the Button itself, with a matching content shape, never inside its label.",
+      "**Do** switch every app-drawn glass surface to its solid fill under Reduce Transparency or Increase Contrast.",
+      "**Do** take the word in the open row with the system keyboard; validate at the fifth letter and keep the letters on error.",
+      "**Do** honor Reduce Motion (flip becomes cross-fade, no press scale, no glass morphs) and Differentiate Without Color (tile, key and chip symbols)."
     ],
     "donts": [
       "**Don't** use green, yellow or gray outside tiles, paint keys and pattern chips, and never as success, warning or accent colors in the chrome.",
       "**Don't** introduce an accent hue, a second typeface, or the retired cream, serif and terracotta palette.",
-      "**Don't** round tiles or chips; only keys (6pt) and capsules are rounded.",
-      "**Don't** add shadows, gradients or custom blurred surfaces; floating UI is a system sheet, menu or alert.",
+      "**Don't** put glass on content: no glass tiles, headline chips, count or claim backgrounds, and no glass inside a ScrollView or List.",
+      "**Don't** round tiles or chips; only controls are rounded (capsules, the dock circle, 6pt flat keys).",
+      "**Don't** add app-drawn shadows, gradients or blurs, or custom bar, sheet or list backgrounds.",
+      "**Don't** put secondary-label text on glass, or rely on automatic vibrancy for a label on an ink tint.",
+      "**Don't** bring back the outline capsule, inline text links or a disabled Submit.",
       "**Don't** replace native lists, menus, alerts or tabs with custom cards.",
+      "**Don't** draw a letter keyboard or color any key by game state; word entry uses the system keyboard only.",
+      "**Don't** ask for the word in an alert, sheet or separate field.",
       "**Don't** copy the NYT Games name, logo or typefaces; only its polish level is the bar."
     ]
   }

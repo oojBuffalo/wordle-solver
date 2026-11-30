@@ -74,6 +74,7 @@ private struct PlayDetail: View {
                 }
             }
         }
+        .environment(\.marksOnCard, true)
         .navigationTitle("Play details")
     }
 }

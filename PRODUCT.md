@@ -22,8 +22,8 @@ The advice is proven, not heuristic: the classic opening book (SALET, 3.421 aver
 - Dictionaries: classic normal mode, classic answers only, all accepted words; filters by recent daily answers and word frequency.
 
 ## Capabilities and Constraints
-- SwiftUI, iOS 17+, iPhone and iPad. All solving runs on device (C++ engine via Objective-C++ bridge).
-- Current features: solver board, tile-color entry, custom guess, undo, new puzzle, possible-answers list, strategy tree, dictionary and filters, help; tabs for History (official daily answers), Dictionary (word frequencies) and My plays (archive). The user has placed no feature off-limits for redesign; function is preserved, form is open.
+- SwiftUI, iOS 26+ (Liquid Glass), iPhone and iPad. All solving runs on device (C++ engine via Objective-C++ bridge).
+- Current features: solver board, tile-color entry, custom guess typed into the open row with the system keyboard (checked against the active word list at the fifth letter), undo, new puzzle, possible-answers list, strategy tree, dictionary and filters, help; tabs for History (official daily answers), Dictionary (word frequencies) and My plays (archive). The user has placed no feature off-limits for redesign; function is preserved, form is open.
 - Searches stream: a provisional word can appear before the exact search proves it.
 
 ## Brand Commitments

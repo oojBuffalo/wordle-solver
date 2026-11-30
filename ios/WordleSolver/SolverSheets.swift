@@ -4,6 +4,9 @@ struct AnswerList: View {
     let words: [String]
     let title: String
     let session: SolverSession
+    /// True when `words` are the answers that fit the board's painted colors, so the header
+    /// repeats the count line that opened the list.
+    var fitsColors = false
     /// Picking a word plays it on the board; nil makes the list read-only.
     var onChoose: ((String) -> Void)?
     @State private var query = ""
@@ -22,11 +25,17 @@ struct AnswerList: View {
                         wordLabel(word)
                     }
                 }
+                // Rows are opaque content on the glass sheet, so nothing behind the sheet shows through.
+                .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
             } header: {
-                Text("\(matches.count.formatted()) \(matches.count == 1 ? "word" : "words")")
+                if fitsColors && term.isEmpty {
+                    Text("\(matches.count.formatted()) \(matches.count == 1 ? "answer fits" : "answers fit") these colors")
+                } else {
+                    Text("\(matches.count.formatted()) \(matches.count == 1 ? "word" : "words")")
+                }
             } footer: {
                 if onChoose != nil, !matches.isEmpty {
-                    Text("Tap a word you played to paint its colors on the board.")
+                    Text("Tap a word to play it instead.")
                 }
             }
         }
@@ -40,7 +49,7 @@ struct AnswerList: View {
         .textInputAutocapitalization(.never)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
     }
 
     private func wordLabel(_ word: String) -> some View {
@@ -65,8 +74,8 @@ struct SolverHelp: View {
     var body: some View {
         List {
             Section {
-                Text("Play the word at the top in Wordle. Then paint the same five colors on the open row: choose a color and the next tile is selected for you. Tap a tile to select it, and tap it again to change its color.")
-                Text("The count under the colors shows how many answers still fit. Choose Submit for your next word.")
+                Text("Play the word at the top in Wordle. Then paint the same five colors with the Gray, Yellow and Green keys at the bottom: the next tile is selected for you. Tap a tile to select it, and tap it again to change its color.")
+                Text("The wide button under the keys counts the tiles left to paint and turns into Submit when the row is complete. The count under the word shows how many answers still fit.")
             } header: { Text("Each turn") }
 
             Section {
@@ -79,13 +88,13 @@ struct SolverHelp: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(mark.foreground)
                             .frame(width: 28, height: 28)
-                            .background(mark.color)
+                            .background(mark.color(onCard: true))
                     }
                 }
             } header: { Text("Colors") }
 
             Section {
-                Text("Played something else? Use Played a different word, or pick it from the list of possible answers.")
+                Text("Played something else? Tap the keyboard button at the bottom (or press ⌘K on a hardware keyboard) and type it: the letters fill the open row and the keyboard steps aside after the fifth. Colors you already painted stay. You can also pick the word from the possible answers.")
                 Text("Undo removes the last submitted row. The options menu starts a new puzzle; finished puzzles stay in My plays.")
             } header: { Text("Changing course") }
 
@@ -96,6 +105,6 @@ struct SolverHelp: View {
         }
         .navigationTitle("How to use")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
     }
 }

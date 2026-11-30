@@ -2,9 +2,9 @@
 
 ## Run on iPhone or iPad
 
-Open [WordleSolver.xcodeproj](ios/WordleSolver.xcodeproj) in Xcode 16 or later. Select the **WordleSolver** scheme and an iOS 17+ simulator, then press **⌘R**. To run on your own device, select it as the destination and choose your development team under **Signing & Capabilities**.
+Open [WordleSolver.xcodeproj](ios/WordleSolver.xcodeproj) in Xcode 26 or later. Select the **WordleSolver** scheme and an iOS 26+ simulator, then press **⌘R**. To run on your own device, select it as the destination and choose your development team under **Signing & Capabilities**.
 
-Play the suggested word in Wordle, tap **Enter feedback**, then tap the five colors in order. If you played another word, tap **Custom guess**. The app shows matching answers as you enter colors. Tap **Apply feedback** for the next suggestion, or open the board’s menu to undo a guess or start a new puzzle. The opening book, dictionaries and exact search engine run entirely on the device.
+Play the suggested word in Wordle, then paint the same five colors with the Gray, Yellow and Green keys and tap **Submit**. If you played another word, tap the keyboard button (or press ⌘K on a hardware keyboard) and type it straight into the open row. The count of possible answers falls as you paint. Undo, the strategy tree and the options menu sit in the navigation bar. The opening book, dictionaries and exact search engine run entirely on the device.
 
 **History** shows official daily answers, searchable by word, date, or puzzle number. Today's answer is hidden until you reveal it. The app bundles history from June 19, 2021, checks for missing dates when opened and at the change of day, and requests a daily background refresh. iOS controls when background refresh runs. Pull down in History to retry an update. Downloaded answers stay available offline.
 

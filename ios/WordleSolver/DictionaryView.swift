@@ -36,7 +36,7 @@ struct DictionaryView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink { frequencySource } label: {
-                    Label("Frequency source", systemImage: "info.circle")
+                    Label("Frequency source", systemImage: "info")
                 }
             }
         }
@@ -47,7 +47,7 @@ struct DictionaryView: View {
             sortByFrequency()
         }
         .sheet(isPresented: $showSettings) {
-            NavigationStack { CandidateSettings(library: library) }.tint(.primary)
+            NavigationStack { CandidateSettings(library: library) }.presentationDetents([.large])
         }
     }
 
