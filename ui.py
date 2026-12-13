@@ -1,4 +1,5 @@
 """Keyboard and mouse interface for the Wordle solver."""
+import argparse
 import curses
 import string
 import sys
@@ -18,7 +19,8 @@ HELP = (
     ("a", "Fill unmarked tiles with gray. Press Enter to check and apply the feedback."),
     ("/", "Browse possible answers. Type to filter, use arrows to select, then Enter to use a word."),
     ("u / r", "Undo the last submitted guess, or reset the puzzle after confirmation."),
-    ("Strategy", "Classic normal mode assumes equally likely answers. Avg and max count guesses from this turn. A provisional guess is ready to play while exact search continues."),
+    ("Strategy", "Suggestions follow every clue by default. Start with --allow-probes to also try words that can narrow the list but cannot be the answer."),
+    ("Scores", "All classic answers are equally likely. Avg and max count guesses from this turn. A provisional guess is ready to play while exact search continues."),
     ("Esc / q", "Esc returns from an edit or panel. Press q on the board to quit."),
 )
 
@@ -71,6 +73,11 @@ class Screen:
     def visible_answers(self):
         return self.draft_candidates if self.mode == "feedback" else self.session.candidates
 
+    @property
+    def is_probe(self):
+        guess = self.session.recommendation
+        return guess is not None and guess not in self.session.candidates
+
     def put(self, y, x, value, attr=0, action=None):
         if not 0 <= y < self.height or not 0 <= x < self.width:
             return
@@ -100,7 +107,8 @@ class Screen:
             self.put(0, 1, "WORDLE", self.color["accent"] | curses.A_BOLD)
             self.put(0, 8, "/  Solver")
             if self.width >= 66:
-                self.put(0, 21, "Classic · Normal mode", self.color["dim"])
+                strategy = "Probes allowed" if self.session.allow_probes else "Candidates only"
+                self.put(0, 21, f"Classic · {strategy}", self.color["dim"])
             if self.overlay is None:
                 self.put(0, self.width - 17, "? Help", self.color["dim"], ord("?"))
             if self.overlay is None and self.mode == "board":
@@ -120,10 +128,18 @@ class Screen:
         history = self.session.history
         candidates = self.visible_answers
         n = len(history)
-        rec = self.session.recommendation or "…"
         won = bool(history and history[-1][1] == "22222")
-        heading = "SOLVED" if won else "OUT OF TURNS" if n == 6 else "SUGGESTED GUESS"
-        result = history[-1][0] if won else "—" if n == 6 else rec
+        detail = self.session.detail
+        if won:
+            heading, result = "SOLVED", history[-1][0]
+        elif n == 6:
+            heading, result = "OUT OF TURNS", "—"
+        elif self.mode == "feedback":
+            heading, result = "YOUR GUESS", self.word
+            detail = f"{5 - self.marks.count('?')} of 5 tiles marked"
+        else:
+            heading = "PROBE · INFORMATION ONLY" if self.is_probe else "SUGGESTED GUESS"
+            result = self.session.recommendation or "…"
         wide = self.width >= 74 and self.height >= 19
         spacious = self.height >= 24
         if wide:
@@ -135,9 +151,6 @@ class Screen:
             self.put(3, right, heading, self.color["dim"])
             self.put(5, right, " ".join(result.upper()), self.color["accent"] | curses.A_BOLD,
                      10 if self.mode == "board" and not self.finished else None)
-            detail = self.session.detail if not self.finished else (
-                f"Solved in {n} of 6 guesses." if won else "Six guesses recorded."
-            )
             self.wrap(7, right, detail, area, 3)
             label = "MATCHING TILES" if self.mode == "feedback" else "POSSIBLE ANSWERS"
             self.put(11, right, f"{label}   {len(candidates):,}", self.color["dim"], ord("/"))
@@ -149,7 +162,7 @@ class Screen:
             title_y = 3
         else:
             self.put(2, 1, f"{heading}  {result.upper()}", self.color["accent"] | curses.A_BOLD)
-            self.put(3, 1, self.session.detail if not self.finished else f"{n} guesses recorded", self.color["dim"])
+            self.put(3, 1, detail, self.color["dim"])
             title_y = 4
         attempt = n if self.finished else n + 1
         self.put(title_y, 1, f"GUESS BOARD    {attempt} / 6", self.color["dim"])
@@ -196,7 +209,8 @@ class Screen:
             prompt = "Puzzle solved." if won else "No turns left. Undo a row or start again."
             actions = [("r New puzzle", ord("r")), ("u Undo", ord("u")), ("/ Answers", ord("/"))]
         else:
-            prompt = "Play the suggested word in Wordle, then enter its colors."
+            prompt = ("This probe can narrow the list but cannot be the answer." if self.is_probe
+                      else "Play the suggested word in Wordle, then enter its colors.")
             actions = [("Enter Use guess", 10), ("g Type guess", ord("g")), ("/ Answers", ord("/"))]
             if self.session.history:
                 actions += [("u Undo", ord("u")), ("r Reset", ord("r"))]
@@ -413,10 +427,14 @@ def run(session):
     curses.wrapper(main)
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Suggest guesses that match all submitted Wordle clues.")
+    parser.add_argument("--allow-probes", action="store_true",
+                        help="also suggest words that narrow the list but cannot be the answer")
+    args = parser.parse_args(argv)
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         sys.exit("Run make play in an interactive terminal.")
-    session = Session()
+    session = Session(allow_probes=args.allow_probes)
     try:
         run(session)
     except KeyboardInterrupt:

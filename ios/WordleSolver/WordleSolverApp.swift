@@ -6,10 +6,13 @@ import SwiftUI
 final class PuzzleLibrary {
     let session = SolverSession()
     let history = DailyHistory()
-    let archive = PlayArchive()
+    let archive: PlayArchive
     private static let rulesKey = "candidateRules"
 
-    init() {
+    convenience init() { self.init(archive: PlayArchive()) }
+
+    init(archive: PlayArchive) {
+        self.archive = archive
         archive.attach(to: session)
         if !archive.hasActivePlay,
            let data = UserDefaults.standard.data(forKey: Self.rulesKey),
@@ -20,6 +23,12 @@ final class PuzzleLibrary {
 
     func recentWords(for rules: CandidateRules) -> Set<String> {
         guard rules.recent != .any else { return [] }
+        // A history refresh must not change a saved puzzle when only the suggestion policy changes.
+        let current = session.rules
+        if archive.hasActivePlay, rules.recent == current.recent, rules.interval == current.interval,
+           rules.unit == current.unit {
+            return session.recentWords
+        }
         return rules.recentWords(in: history.entries.map { ($0.date, $0.answer) },
                                  now: archive.activePlay?.startedAt ?? .now)
     }

@@ -5,7 +5,7 @@ enum WordDictionary: String, Codable, CaseIterable {
 
     var title: String {
         switch self {
-        case .classic: "Classic normal mode"
+        case .classic: "Classic"
         case .answersOnly: "Classic answers only"
         case .allWords: "All accepted words"
         }
@@ -32,11 +32,13 @@ struct CandidateRules: Codable, Equatable {
     var unit: LookbackUnit = .days
     var minimumFrequency: Double?
     var maximumFrequency: Double?
+    var allowProbes = false
 
     var filtersCandidates: Bool { recent != .any || minimumFrequency != nil || maximumFrequency != nil }
 
     var summary: String {
         var parts = [dictionary.title]
+        if allowProbes { parts.append("Exploratory guesses") }
         if recent != .any {
             let period = interval == 1 ? String(unit.rawValue.dropLast()) : unit.rawValue
             parts.append("\(recent == .only ? "Used" : "Unused") in previous \(interval) \(period)")
@@ -69,6 +71,20 @@ struct CandidateRules: Codable, Equatable {
         let start = interval > distance ? oldest :
             calendar.date(byAdding: unit.component, value: -interval, to: end).map(format.format) ?? oldest
         return Set(records.lazy.filter { $0.date >= start && $0.date < today }.map(\.answer))
+    }
+}
+
+extension CandidateRules {
+    // Older archives have no suggestion preference. Keep the recorded rows and apply the new default.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        dictionary = try values.decode(WordDictionary.self, forKey: .dictionary)
+        recent = try values.decode(RecentUse.self, forKey: .recent)
+        interval = try values.decode(Int.self, forKey: .interval)
+        unit = try values.decode(LookbackUnit.self, forKey: .unit)
+        minimumFrequency = try values.decodeIfPresent(Double.self, forKey: .minimumFrequency)
+        maximumFrequency = try values.decodeIfPresent(Double.self, forKey: .maximumFrequency)
+        allowProbes = try values.decodeIfPresent(Bool.self, forKey: .allowProbes) ?? false
     }
 }
 

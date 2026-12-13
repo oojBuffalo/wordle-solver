@@ -47,6 +47,14 @@ struct CandidateSettings: View {
             }
 
             Section {
+                Toggle("Allow exploratory guesses", isOn: $draft.allowProbes)
+            } header: { Text("Suggestions") } footer: {
+                Text(draft.allowProbes
+                     ? "The solver can suggest words that break earlier clues or fall outside your filters to test letters."
+                     : "Every suggestion matches all submitted colors and your answer filters. You can still enter a different word you played.")
+            }
+
+            Section {
                 Picker("Previous answers", selection: $draft.recent) {
                     Text("Any word").tag(RecentUse.any)
                     Text("Only used words").tag(RecentUse.only)
@@ -135,7 +143,7 @@ struct CandidateSettings: View {
 
     private var dictionaryExplanation: String {
         switch draft.dictionary {
-        case .classic: "2,315 possible answers and 12,972 legal guesses. Uses the classic opening book."
+        case .classic: "2,315 possible answers. You can enter any of the 12,972 accepted words."
         case .answersOnly: "Choose guesses and answers from the 2,315 classic solution words."
         case .allWords: "Every one of the 12,972 accepted guesses can also be an answer."
         }

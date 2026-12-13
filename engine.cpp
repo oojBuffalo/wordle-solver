@@ -80,6 +80,7 @@ struct Cancelled {};
 class Solver {
     const std::vector<Word>& words;
     const Set& answers; // maps the local answer index to the allowed guess index
+    const bool allow_probes;
     const int stride;
     const Cost miss;
     const wordle::Update& update;
@@ -144,9 +145,9 @@ class Solver {
     }
 
 public:
-    Solver(const std::vector<Word>& words, const Set& answers, int turns,
+    Solver(const std::vector<Word>& words, const Set& answers, int turns, bool allow_probes,
            const wordle::Update& update, const std::atomic_bool& cancelled)
-        : words(words), answers(answers), stride(static_cast<int>(answers.size())),
+        : words(words), answers(answers), allow_probes(allow_probes), stride(static_cast<int>(answers.size())),
           miss(static_cast<Cost>(stride) * turns + 1),
           update(update), cancelled(cancelled),
           table(words.size() * answers.size()) {
@@ -198,9 +199,7 @@ public:
         if (entry.lower >= limit) return {};
 
         std::vector<Choice> choices;
-        choices.reserve(words.size());
-        std::vector<bool> candidate(words.size(), false);
-        for (int a : set) candidate[answers[a]] = true;
+        choices.reserve(allow_probes ? words.size() : set.size());
         // Only a possible answer can attain 2n - 1. Small branches often finish here.
         auto solved = [&](Result r) {
             if (root) preview(r.guess);
@@ -222,18 +221,24 @@ public:
             for (auto c : choices)
                 if (c.squares == n + 2) return solved({c.lower, c.guess, 3});
         }
-        for (size_t g = 0; g < words.size(); ++g) {
-            check_cancelled();
-            if (candidate[g]) continue;
-            Choice c = measure(static_cast<int>(g), set, turns, false, limit);
-            if (c.squares == n) return solved({c.lower, c.guess, 2});
-            if (c.lower < limit) choices.push_back(c);
+        // A word that was possible at the root may already be ruled out in this branch.
+        std::vector<bool> candidate;
+        if (allow_probes) {
+            candidate.resize(words.size());
+            for (int a : set) candidate[answers[a]] = true;
+            for (size_t g = 0; g < words.size(); ++g) {
+                check_cancelled();
+                if (candidate[g]) continue;
+                Choice c = measure(static_cast<int>(g), set, turns, false, limit);
+                if (c.squares == n) return solved({c.lower, c.guess, 2});
+                if (c.lower < limit) choices.push_back(c);
+            }
         }
         int shown = -1;
         if (root) {
             auto initial = std::min_element(choices.begin(), choices.end(), [&](auto a, auto b) {
                 if (a.squares != b.squares) return a.squares < b.squares;
-                if (candidate[a.guess] != candidate[b.guess]) return bool(candidate[a.guess]);
+                if (allow_probes && candidate[a.guess] != candidate[b.guess]) return bool(candidate[a.guess]);
                 return a.guess < b.guess;
             });
             shown = initial->guess;
@@ -285,29 +290,37 @@ void wordle::search(const char* guesses_path, std::istream& candidates, int turn
                     const Update& update, const std::atomic_bool& cancelled) {
     if (turns < 1 || turns > 6) throw std::runtime_error("expected 1 to 6 turns");
     if (cancelled.load(std::memory_order_relaxed)) return;
-    std::ifstream input(guesses_path);
-    if (!input) throw std::runtime_error("could not open allowed guesses");
     std::vector<Word> words;
     std::unordered_map<std::string, int> index;
     std::string word;
-    while (input >> word) {
-        if (!index.emplace(word, static_cast<int>(words.size())).second)
-            throw std::runtime_error("duplicate allowed guess: " + word);
-        words.emplace_back(word);
+    if (guesses_path) {
+        std::ifstream input(guesses_path);
+        if (!input) throw std::runtime_error("could not open allowed guesses");
+        while (input >> word) {
+            if (!index.emplace(word, static_cast<int>(words.size())).second)
+                throw std::runtime_error("duplicate allowed guess: " + word);
+            words.emplace_back(word);
+        }
+        if (input.bad()) throw std::runtime_error("could not read allowed guesses");
     }
-    if (input.bad()) throw std::runtime_error("could not read allowed guesses");
     Set answers;
-    std::vector<bool> seen(words.size());
     while (candidates >> word) {
+        if (!guesses_path) {
+            if (!index.emplace(word, static_cast<int>(words.size())).second)
+                throw std::runtime_error("duplicate answer: " + word);
+            answers.push_back(static_cast<int>(words.size()));
+            words.emplace_back(word);
+            continue;
+        }
         auto it = index.find(word);
         if (it == index.end()) throw std::runtime_error("answer outside allowed guesses: " + word);
-        if (seen[it->second]) throw std::runtime_error("duplicate answer: " + word);
-        seen[it->second] = true;
+        if (it->second < 0) throw std::runtime_error("duplicate answer: " + word);
         answers.push_back(it->second);
+        it->second = -1;
     }
     if (candidates.bad() || answers.empty()) throw std::runtime_error("expected remaining answers");
     try {
-        Solver(words, answers, turns, update, cancelled).run(turns);
+        Solver(words, answers, turns, guesses_path != nullptr, update, cancelled).run(turns);
     } catch (const Cancelled&) {
         // Undo and reset discard an in-flight proof.
     }

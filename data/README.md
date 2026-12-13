@@ -2,7 +2,7 @@
 
 ## Classic solver dictionary
 
-These files use the original Wordle normal-mode dictionary. Every answer is equally likely and every word in the guess list is legal on every turn. The objective is to minimize the mean number of guesses, including the guess that solves the puzzle.
+These files use the original Wordle dictionary. Each of the 2,315 answers is equally likely. Both strategies aim to solve every answer within six turns while minimizing the mean number of guesses, including the guess that solves the puzzle.
 
 The source is [Alex Selby's solver at revision 8fd3f1b](https://github.com/alex1770/wordle/tree/8fd3f1bdf884ff6757c24ad1227dc561fab7787d). Its [MIT license](LICENSE) accompanies the data.
 
@@ -12,9 +12,25 @@ The source is [Alex Selby's solver at revision 8fd3f1b](https://github.com/alex1
 | `guesses.txt` | `wordlist_orig_all` | Sort all 12,972 legal guesses alphabetically, including answers. |
 | `book.txt` | `salet.easy.origwords.tree` | Expand the indented tree into a space-separated sequence of guesses for each answer. Sort by the last word in each sequence, which is the answer. |
 
-To reconstruct the book, read the upstream tree from top to bottom. Each line overwrites the previous line starting at its first nonblank column. Truncate at the line's final feedback token. The lowercase words on the resulting line form the guess path.
+## Normal-mode strategy
+
+In `book.txt`, every word in the guess list is legal on every turn. To reconstruct the book, read the upstream tree from top to bottom. Each line overwrites the previous line starting at its first nonblank column. Truncate at the line's final feedback token. The lowercase words on the resulting line form the guess path.
 
 Following the book from SALET solves the full dictionary in 7,920 guesses. It takes two guesses for 78 answers, three for 1,225, four for 971 and five for 41. The published lower bound of 7,920 establishes optimality for this dictionary and objective. [Cunanan and Thielscher, IJCAI 2023, section 5](https://www.ijcai.org/proceedings/2023/0615.pdf)
+
+## Candidates-only strategy
+
+In `strict-book.txt`, every guess must be a remaining answer consistent with every previous tile, including repeated letters. Each line is a space-separated path ending in its answer, sorted by answer. Starting with PLATE solves all 2,315 answers in 8,227 guesses. The counts for turns one through six are 1, 130, 992, 996, 170 and 26.
+
+To rebuild and verify this book, run these commands at the repository root.
+
+```sh
+make wordle-engine
+python3 -B -m tools.build_strict_book
+make test
+```
+
+The generator starts with `answers.txt` and six turns. At each branch it calls `wordle-engine --candidates-only` with the remaining answers on standard input. It groups answers by feedback and gives each child one fewer turn than the parent’s proven maximum. This preserves the guarantee when equally good choices have different worst cases. Before writing the file, it checks every recommendation against the branch’s remaining answers and compares the replayed total and maximum with the solver’s result at each branch.
 
 ## Daily answer history
 

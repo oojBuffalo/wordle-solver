@@ -28,6 +28,7 @@ final class CandidateRulesTests: XCTestCase {
         let recent: Set<String> = ["apple", "cigar", "salet", "crane", "zzzzz"]
         try game.configure(rules, recentWords: recent)
         XCTAssertEqual(game.candidates, ["apple", "cigar", "salet"])
+        XCTAssertEqual(game.browseWords, game.candidates)
         XCTAssertEqual(game.dictionaryWords.count, 12_972)
         XCTAssertNoThrow(try game.validateGuess("crane"))
         XCTAssertThrowsError(try game.validateGuess("zzzzz"))
@@ -35,6 +36,7 @@ final class CandidateRulesTests: XCTestCase {
         XCTAssertEqual(game.candidateCount(for: rules, recentWords: recent), 1)
         try game.configure(rules, recentWords: recent)
         XCTAssertEqual(game.recommendation, "apple")
+        XCTAssertEqual(game.browseWords, ["apple"])
         rules.recent = .exclude
         try game.configure(rules, recentWords: recent)
         XCTAssertFalse(game.candidates.contains("apple"))
@@ -46,12 +48,28 @@ final class CandidateRulesTests: XCTestCase {
         XCTAssertThrowsError(try game.configure(CandidateRules(minimumFrequency: .nan), recentWords: []))
     }
 
+    func testChangingFrequencyWithRepeatedLettersKeepsThePlayedGuess() throws {
+        let game = SolverSession()
+        try game.submit("allee", marks: [.correct, .misplaced, .absent, .absent, .correct])
+        XCTAssertEqual(game.candidates.count, 7)
+        try game.configure(CandidateRules(minimumFrequency: 20), recentWords: [])
+        XCTAssertEqual(game.history.map(\.word), ["allee"])
+        XCTAssertEqual(game.candidates, ["apple"])
+        XCTAssertEqual(game.recommendation, "apple")
+        XCTAssertTrue(game.browseWords.contains("apple"))
+        XCTAssertFalse(game.browseWords.contains("agile"))
+        game.undo()
+        XCTAssertEqual(game.candidates, game.browseWords)
+        XCTAssertTrue(game.candidates.contains(try XCTUnwrap(game.recommendation)))
+    }
+
     func testDictionaryChangesPreserveRowsAndConstrainSearch() async throws {
         let game = SolverSession()
         try game.configure(CandidateRules(dictionary: .answersOnly), recentWords: [])
         XCTAssertEqual(game.dictionaryWords.count, 2_315)
         XCTAssertTrue(game.dictionaryWords.contains(try XCTUnwrap(game.recommendation)))
-        XCTAssertFalse(game.detail.hasPrefix("Optimal"))
+        XCTAssertEqual(game.recommendation, "plate")
+        XCTAssertTrue(game.detail.hasPrefix("Optimal"))
         XCTAssertThrowsError(try game.validateGuess("salet"))
         XCTAssertEqual(game.matching("salet", marks: Array(repeating: nil, count: 5)), [])
 
@@ -60,15 +78,16 @@ final class CandidateRulesTests: XCTestCase {
         try game.configure(slim, recentWords: recent)
         let deadline = ContinuousClock.now + .seconds(5)
         while !game.detail.hasPrefix("Optimal") && ContinuousClock.now < deadline {
-            if let preview = game.recommendation { XCTAssertTrue(game.dictionaryWords.contains(preview)) }
+            if let preview = game.recommendation { XCTAssertTrue(game.candidates.contains(preview)) }
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertTrue(game.detail.hasPrefix("Optimal"), game.detail)
-        XCTAssertTrue(game.dictionaryWords.contains(try XCTUnwrap(game.recommendation)))
+        XCTAssertTrue(game.candidates.contains(try XCTUnwrap(game.recommendation)))
         try game.configure(CandidateRules(dictionary: .allWords), recentWords: [])
         XCTAssertEqual(game.candidates.count, 12_972)
         XCTAssertTrue(game.candidates.contains(try XCTUnwrap(game.recommendation)))
         try game.submit("salet", marks: [.absent, .misplaced, .absent, .absent, .absent])
+        XCTAssertEqual(game.browseWords.count, 12_972)
         let original = game.history
         XCTAssertThrowsError(try game.configure(slim, recentWords: recent))
         XCTAssertEqual(game.rules.dictionary, .allWords)
@@ -76,6 +95,7 @@ final class CandidateRulesTests: XCTestCase {
         let compatible = CandidateRules(dictionary: .classic)
         try game.configure(compatible, recentWords: [])
         XCTAssertEqual(game.history, original)
+        XCTAssertEqual(game.browseWords.count, 2_315)
         let resumed = SolverSession()
         try resumed.restore(rows: game.history, rules: game.rules, recentWords: game.recentWords)
         XCTAssertEqual(resumed.recommendation, game.recommendation)

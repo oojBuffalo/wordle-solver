@@ -9,7 +9,7 @@ struct DictionaryView: View {
 
     var body: some View {
         let session = library.session
-        let words = alphabetical ? session.dictionaryWords : frequencyOrder
+        let words = alphabetical ? session.browseWords : frequencyOrder
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let matches = term.isEmpty ? words : words.filter { $0.contains(term) }
         List {
@@ -22,7 +22,10 @@ struct DictionaryView: View {
                     Text("Alphabetical").tag(true)
                 }
             } footer: {
-                Text("Frequency is occurrences per million words. Coverage is the percentage of subtitle titles containing the lowercase word.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("These answers match your filters before any guesses. Tap the count on the board to include your colors.")
+                    Text("Frequency is occurrences per million words. Coverage is the percentage of subtitle titles containing the lowercase word.")
+                }
             }
 
             Section {
@@ -43,7 +46,7 @@ struct DictionaryView: View {
         .searchable(text: $query, prompt: "Find a word")
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
-        .onChange(of: session.rules.dictionary, initial: true) {
+        .onChange(of: session.browseWords, initial: true) {
             sortByFrequency()
         }
         .sheet(isPresented: $showSettings) {
@@ -53,7 +56,7 @@ struct DictionaryView: View {
 
     private func sortByFrequency() {
         let session = library.session
-        let scores: [(word: String, value: Double)] = session.dictionaryWords.map {
+        let scores: [(word: String, value: Double)] = session.browseWords.map {
             ($0, session.frequency(of: $0)?.perMillion ?? 0)
         }
         frequencyOrder = scores.sorted { first, second in

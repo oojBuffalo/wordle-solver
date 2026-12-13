@@ -10,6 +10,7 @@
 		B00000000000000000000002 /* answers.txt in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* answers.txt */; };
 		B00000000000000000000003 /* guesses.txt in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000003 /* guesses.txt */; };
 		B00000000000000000000004 /* book.txt in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000004 /* book.txt */; };
+		B0000000000000000000000C /* strict-book.txt in Resources */ = {isa = PBXBuildFile; fileRef = F0000000000000000000000C /* strict-book.txt */; };
 		B00000000000000000000005 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000005 /* LICENSE */; };
 		B00000000000000000000008 /* history.csv in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000008 /* history.csv */; };
 		B00000000000000000000009 /* word_frequencies.csv in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000009 /* word_frequencies.csv */; };
@@ -32,6 +33,7 @@
 		F00000000000000000000002 /* answers.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = answers.txt; sourceTree = "<group>"; };
 		F00000000000000000000003 /* guesses.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = guesses.txt; sourceTree = "<group>"; };
 		F00000000000000000000004 /* book.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = book.txt; sourceTree = "<group>"; };
+		F0000000000000000000000C /* strict-book.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "strict-book.txt"; sourceTree = "<group>"; };
 		F00000000000000000000005 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 		F00000000000000000000006 /* WordleSolver.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WordleSolver.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000007 /* WordleSolverTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WordleSolverTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -71,6 +73,7 @@
 				F00000000000000000000002 /* answers.txt */,
 				F00000000000000000000003 /* guesses.txt */,
 				F00000000000000000000004 /* book.txt */,
+				F0000000000000000000000C /* strict-book.txt */,
 				F00000000000000000000008 /* history.csv */,
 				F00000000000000000000009 /* word_frequencies.csv */,
 				F0000000000000000000000A /* LICENSE-history.txt */,
@@ -165,6 +168,7 @@
 				B00000000000000000000002 /* answers.txt in Resources */,
 				B00000000000000000000003 /* guesses.txt in Resources */,
 				B00000000000000000000004 /* book.txt in Resources */,
+				B0000000000000000000000C /* strict-book.txt in Resources */,
 				B00000000000000000000008 /* history.csv in Resources */,
 				B00000000000000000000009 /* word_frequencies.csv in Resources */,
 				B0000000000000000000000A /* LICENSE-history.txt in Resources */,

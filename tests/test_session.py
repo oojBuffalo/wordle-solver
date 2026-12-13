@@ -10,25 +10,30 @@ class SessionTests(unittest.TestCase):
         self.game = Session()
         self.addCleanup(self.game.close)
 
-    def wait_for_proof(self):
+    def wait_for_proof(self, game=None):
+        game = game or self.game
+        allowed = game.guesses if game.allow_probes else game.candidates
         deadline = time.monotonic() + 5
-        while not self.game.detail.startswith("Optimal") and time.monotonic() < deadline:
-            self.game.poll()
+        while not game.detail.startswith("Optimal") and time.monotonic() < deadline:
+            game.poll()
+            if game.recommendation is not None:
+                self.assertIn(game.recommendation, allowed)
             time.sleep(0.005)
-        self.assertTrue(self.game.detail.startswith("Optimal"), self.game.detail)
+        self.assertTrue(game.detail.startswith("Optimal"), game.detail)
+        self.assertIn(game.recommendation, allowed)
 
-    def test_complete_opening_policy(self):
-        game = self.game
+    def replay_book(self, game):
         self.assertEqual(len(set(game.answers)), 2315)
         self.assertEqual(len(game.guesses), 12972)
         self.assertTrue(set(game.answers) <= game.guesses)
-        self.assertEqual(game.recommendation, "salet")
         solved = {}
 
         def play():
             guess = game.recommendation
             self.assertIn(guess, game.guesses)
-            self.assertLess(len(game.history), 5)
+            if not game.allow_probes:
+                self.assertIn(guess, game.candidates)
+            self.assertLess(len(game.history), 6)
             branches = defaultdict(list)
             for answer in game.candidates:
                 branches[feedback(guess, answer)].append(answer)
@@ -37,15 +42,79 @@ class SessionTests(unittest.TestCase):
                 self.assertEqual(list(game.candidates), answers)
                 if marks == "22222":
                     self.assertEqual(answers, [guess])
+                    self.assertIsNone(game.recommendation)
                     solved[guess] = len(game.history)
                 else:
                     play()
                 game.undo()
+                self.assertEqual(game.recommendation, guess)
 
         play()
         self.assertEqual(set(solved), set(game.answers))
+        return solved
+
+    def test_complete_candidate_policy(self):
+        self.assertEqual(self.game.recommendation, "plate")
+        solved = self.replay_book(self.game)
+        self.assertEqual(Counter(solved.values()), {1: 1, 2: 130, 3: 992, 4: 996, 5: 170, 6: 26})
+        self.assertEqual(sum(solved.values()), 8227)
+
+    def test_complete_probe_policy(self):
+        game = Session(allow_probes=True)
+        self.addCleanup(game.close)
+        self.assertEqual(game.recommendation, "salet")
+        solved = self.replay_book(game)
         self.assertEqual(Counter(solved.values()), {2: 78, 3: 1225, 4: 971, 5: 41})
         self.assertEqual(sum(solved.values()), 7920)
+
+    def test_manual_opener_preserves_colored_letters(self):
+        game = self.game
+        for marks in ("00020", "02000", "01110"):
+            with self.subTest(marks=marks):
+                game.reset()
+                game.submit("salet", marks)
+                self.wait_for_proof()
+                self.assertEqual(feedback("salet", game.recommendation), marks)
+
+    def test_feedback_with_repeated_letters_and_manual_probe(self):
+        game = self.game
+        game.submit("allee", "21002")
+        self.assertEqual(game.candidates, ("agile", "aisle", "amble", "ample", "angle", "ankle", "apple"))
+        self.wait_for_proof()
+        original = game.recommendation
+        # The unrestricted engine previously suggested APING here. It can
+        # still be recorded if the player chose it independently.
+        game.submit("aping", feedback("aping", "apple"))
+        self.assertEqual(game.recommendation, "apple")
+        game.undo()
+        self.assertEqual(game.recommendation, original)
+        game.undo()
+        game.submit("sweet", "20120")
+        self.wait_for_proof()
+        self.assertEqual(game.recommendation.count("e"), 2)
+
+    def test_live_search_can_probe_when_enabled(self):
+        game = Session(allow_probes=True)
+        self.addCleanup(game.close)
+        game.submit("allee", "21002")
+        self.wait_for_proof(game)
+        self.assertNotIn(game.recommendation, game.candidates)
+        self.assertIn("2.000 avg", game.detail)
+        # Never reinterpret the cached probe or its turn budget as candidate-only advice.
+        with self.assertRaises(AttributeError):
+            game.allow_probes = False
+
+    def test_extra_turn_triggers_fresh_search_then_reuses_result(self):
+        game = self.game
+        # These five answers are a four-turn branch in the PLATE book.
+        game.submit("allee", "10202")
+        self.assertEqual(game.candidates, ("false", "halve", "salve", "value", "valve"))
+        self.assertIsNone(game.recommendation)
+        self.wait_for_proof()
+        result = (game.recommendation, game.detail)
+        game.undo()
+        game.submit("allee", "10202")
+        self.assertEqual((game.recommendation, game.detail), result)
 
     def test_impossible_feedback_is_atomic(self):
         game = self.game
@@ -83,7 +152,7 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             game.submit(other, "22222")
         game.reset()
-        self.assertEqual(game.recommendation, "salet")
+        self.assertEqual(game.recommendation, "plate")
 
     def test_live_plan_matches_displayed_cost_and_survives_undo(self):
         game = self.game

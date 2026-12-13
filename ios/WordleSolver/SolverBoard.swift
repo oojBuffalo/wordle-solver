@@ -29,6 +29,12 @@ private struct DockKey: Equatable {
     let typing: Bool
 }
 
+/// A player may record a dictionary word that the solver would never recommend.
+private struct PinnedWord {
+    let word: String
+    let enteredByPlayer: Bool
+}
+
 /// The board is the interface: the next word sits in the open row and the player paints its tiles
 /// with the glass dock that floats in the thumb zone.
 struct SolverBoard: View {
@@ -37,7 +43,7 @@ struct SolverBoard: View {
     @State private var sheetSource: SheetSource?
     @State private var confirmReset = false
     /// Pinned on the first paint, so a streaming search can't swap the word under the player's colors.
-    @State private var playedWord: String?
+    @State private var pinned: PinnedWord?
     @State private var marks: [TileMark?] = Array(repeating: nil, count: 5)
     @State private var selected = 0
     @State private var message: String?
@@ -95,6 +101,7 @@ struct SolverBoard: View {
     }
 
     private var session: SolverSession { library.session }
+    private var playedWord: String? { pinned?.word }
     private var won: Bool { session.history.last?.marks.allSatisfy { $0 == .correct } == true }
     private var openWord: String? { session.finished ? nil : playedWord ?? session.recommendation }
     private var canExplore: Bool { !session.finished && session.recommendation != nil && session.candidates.count > 1 }
@@ -106,7 +113,7 @@ struct SolverBoard: View {
     /// The word in the open row when the player chose it instead of the suggestion.
     private var ownWord: String? { playedWord.flatMap { $0 != session.recommendation ? $0 : nil } }
 
-    var body: some View {
+    private var boardNavigation: some View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
@@ -175,33 +182,43 @@ struct SolverBoard: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }
-        .sheet(item: $panel, onDismiss: { sheetSource = nil }) { destination in
+    }
+
+    @ViewBuilder private func panelContent(_ destination: Panel) -> some View {
+        switch destination {
+        case .answers:
             NavigationStack {
-                switch destination {
-                case .answers:
-                    // While tiles are painted the list is the answers the count line counts.
-                    let fits = painted ? matches : []
-                    AnswerList(words: fits.isEmpty ? session.candidates : fits, title: "Possible answers",
-                               session: session, fitsColors: !fits.isEmpty,
-                               onChoose: session.finished ? nil : { word in
-                        choose(word)
-                        panel = nil
-                    })
-                case .filters:
-                    CandidateSettings(library: library)
-                case .help:
-                    SolverHelp()
-                case .tree:
-                    StrategyTreeScreen(session: session, apply: { row in
-                        panel = nil
-                        do { try session.submit(row.word, marks: row.marks.map(Optional.some)) }
-                        catch { message = error.localizedDescription }
-                    }, onClose: { panel = nil })
-                }
+                AnswerList(words: painted ? matches : session.candidates, title: "Possible answers",
+                           session: session, fitsColors: painted, onChoose: session.finished ? nil : selectAnswer)
             }
-            .zoomTransition(from: sheetSource, in: sheetNS)
-            .presentationDetents(destination.detents)
-            .presentationDragIndicator(.visible)
+        case .filters:
+            NavigationStack { CandidateSettings(library: library) }
+        case .help:
+            NavigationStack { SolverHelp() }
+        case .tree:
+            StrategyTreeScreen(session: session, apply: submitBranch, onClose: { panel = nil })
+                .id(session.positionID)
+        }
+    }
+
+    private func selectAnswer(_ word: String) {
+        choose(word)
+        panel = nil
+    }
+
+    private func submitBranch(_ row: GuessRow) {
+        panel = nil
+        do { try session.submit(row.word, marks: row.marks.map(Optional.some)) }
+        catch { message = error.localizedDescription }
+    }
+
+    private var presentedBoard: some View {
+        boardNavigation
+        .sheet(item: $panel, onDismiss: { sheetSource = nil }) { destination in
+            panelContent(destination)
+                .zoomTransition(from: sheetSource, in: sheetNS)
+                .presentationDetents(destination.detents)
+                .presentationDragIndicator(.visible)
         }
         .alert("Start a new puzzle?", isPresented: $confirmReset) {
             Button("New puzzle", role: .destructive) { session.reset() }
@@ -211,20 +228,41 @@ struct SolverBoard: View {
         .onChange(of: panel) { _, new in if new != nil { cancelTyping() } }
         .onChange(of: confirmReset) { _, new in if new { cancelTyping() } }
         .onDisappear { cancelTyping() }
-        .onChange(of: session.history.count) { old, new in
+    }
+
+    private func updateDock(from old: DockState, to new: DockState) {
+        if new == .waiting { beforeWaiting = old.isTyping || old.isProblem ? .waiting : old }
+        if new == .ready { enteredReady = true }
+        // Entering ready or a problem is spoken with the paint feedback.
+        if new == .ready || new.isProblem { speechTick += 1 }
+    }
+
+    private var observedBoard: some View {
+        presentedBoard
+        .onChange(of: session.history) { old, new in
             clearRow()
-            announceNext = new > old
+            announceNext = new.count > old.count
             announceNextGuess()
+        }
+        .onChange(of: session.positionID) {
+            // The same history can now use a different dictionary, filter or guess policy.
+            // Never transfer a rejected word's colors to its replacement.
+            guard let pinned else { return }
+            if session.entryProblem(pinned.word) != nil {
+                clearRow()
+            } else if !pinned.enteredByPlayer && !session.rules.allowProbes && !session.candidates.contains(pinned.word) {
+                // The user may already have played this word. Keep its feedback as a manual entry.
+                self.pinned = painted ? PinnedWord(word: pinned.word, enteredByPlayer: true) : nil
+            }
         }
         .onChange(of: session.recommendation) { announceNextGuess() }
         // A provisional word can stand while the search finishes; announce once it is final.
         .onChange(of: session.currentAdvice.searching) { announceNextGuess() }
-        .onChange(of: dockState) { old, new in
-            if new == .waiting { beforeWaiting = old.isTyping || old.isProblem ? .waiting : old }
-            if old != .ready, new == .ready { enteredReady = true }
-            // Entering ready or a problem is spoken (merged with any paint feedback by the debounce).
-            if new != old, new == .ready || new.isProblem { speechTick += 1 }
-        }
+        .onChange(of: dockState) { old, new in updateDock(from: old, to: new) }
+    }
+
+    var body: some View {
+        observedBoard
         .task(id: speechTick) {
             guard speechTick > 0 else { return }
             try? await Task.sleep(for: .milliseconds(300))
@@ -331,7 +369,7 @@ struct SolverBoard: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .clearsTopEdge()
-            } else if let word = session.recommendation {
+            } else if let word = openWord {
                 Text(word.uppercased())
                     .font(.system(size: headlineSize, weight: .heavy))
                     .tracking(headlineSize * 0.08)
@@ -339,10 +377,10 @@ struct SolverBoard: View {
                     .minimumScaleFactor(0.5)
                     .contentTransition(reduceMotion ? .opacity : .interpolate)
                     .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.3), value: word)
-                    .accessibilityLabel("Next guess, \(word)")
+                    .accessibilityLabel(pinned == nil ? guessLabel(word) : "Your guess, \(word)")
                     .accessibilityAddTraits(.isHeader)
                     .clearsTopEdge()
-                statusLine
+                statusLine(for: word)
             } else {
                 if session.currentAdvice.searching {
                     ProgressView().controlSize(.large).frame(height: headlineSize * 1.2)
@@ -358,7 +396,7 @@ struct SolverBoard: View {
     }
 
     /// The signature move: while tiles are painted, the headline count falls live.
-    private var statusLine: some View {
+    private func statusLine(for word: String) -> some View {
         let advice = session.currentAdvice
         let count = session.candidates.count
         let painting = painted
@@ -366,7 +404,11 @@ struct SolverBoard: View {
         // Nothing fits: the line agrees with the dock ("0 answers fit") and opens nothing.
         let none = painting && shown == 0
         let claim = advice.searching ? "Provisional, still checking" : advice.estimated ? "Estimated" : advice.detail
-        let shownClaim = showsRevert ? "For \(session.recommendation!.uppercased()): \(claim)" : claim
+        let searching = pinned == nil && advice.searching
+        let exploratory = pinned?.enteredByPlayer != true && !session.candidates.contains(word)
+        let shownClaim = pinned == nil
+            ? (exploratory ? "Exploratory guess · \(claim)" : claim)
+            : (exploratory ? "Your exploratory guess" : "Your guess")
         let noun = painting ? (shown == 1 ? "answer fits" : "answers fit") : (count == 1 ? "answer left" : "answers left")
         return VStack(spacing: 4) {
             Button { open(.answers) } label: {
@@ -389,8 +431,8 @@ struct SolverBoard: View {
             // (and tappable) until half of it is under the bar, instead of leaving a blank band.
             .clearsTopEdge(threshold: 0.5)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) { claimLine(shownClaim, searching: advice.searching) }
-                VStack(spacing: 2) { claimLine(shownClaim, searching: advice.searching) }
+                HStack(spacing: 6) { claimLine(shownClaim, searching: searching) }
+                VStack(spacing: 2) { claimLine(shownClaim, searching: searching) }
             }
             .clearsTopEdge()
         }
@@ -540,7 +582,7 @@ struct SolverBoard: View {
             .accessibilityAction(.escape) { cancelTyping() }
             .accessibilityActions {
                 if showsRevert, let s = session.recommendation {
-                    Button("Use \(s.uppercased())") { cancelTyping(); choose(s) }
+                    Button(useLabel(s)) { cancelTyping(); choose(s, enteredByPlayer: false) }
                 }
             }
     }
@@ -569,7 +611,9 @@ struct SolverBoard: View {
             return .typing(left: draft.left, replacing: draft.isPristine)
         }
         if let message { return .problem(message) }
-        guard openWord != nil else { return .waiting }
+        guard openWord != nil else {
+            return session.currentAdvice.searching ? .waiting : .problem(session.detail)
+        }
         if painted && matches.isEmpty { return .problem("No answer fits these colors") }
         let left = marks.filter { $0 == nil }.count
         return left == 0 ? .ready : .painting(left: left)
@@ -585,10 +629,10 @@ struct SolverBoard: View {
     }
 
     /// The dock's revert capsule steps aside while a typed word is rejected, so the problem text keeps
-    /// one line; Delete brings it back, and the row's "Use SALET" action stays.
+    /// one line; Delete brings it back, and the row's "Use PLATE" action stays.
     private var dockRevert: String? { showsRevert && draftProblem == nil ? session.recommendation : nil }
 
-    /// At accessibility sizes "Use SALET" takes its own row above the status, so the word it restores
+    /// At accessibility sizes "Use PLATE" takes its own row above the status, so the word it restores
     /// is never truncated and the status keeps the width.
     private var stacksRevert: Bool { dynamicTypeSize.isAccessibilitySize }
 
@@ -694,7 +738,7 @@ struct SolverBoard: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
         case .typing(let left, let replacing):
-            // The Delete trim gets named wherever it fits; beside "Use SALET" the dashed tile carries it.
+            // The Delete trim gets named wherever it fits; beside "Use PLATE" the dashed tile carries it.
             ViewThatFits(in: .horizontal) {
                 if replacing { Text("Type a new word, or \(Image(systemName: "delete.left")) to edit").lineLimit(1) }
                 Text(typingName(left: left, replacing: replacing))
@@ -726,7 +770,7 @@ struct SolverBoard: View {
         }
     }
 
-    /// The short form beside "Use SALET" keeps the status on one line.
+    /// The short form beside "Use PLATE" keeps the status on one line.
     private func paintingName(_ left: Int) -> String {
         left == 5 ? (showsRevert ? "Paint each tile" : "Paint each tile to match Wordle") : "Paint \(left) more"
     }
@@ -746,16 +790,20 @@ struct SolverBoard: View {
         "\(openWord?.uppercased() ?? ""): " + marks.compactMap { $0?.colorName }.joined(separator: ", ")
     }
 
-    /// Replaces the old inline "Use SALET" link; grows out of the circle beside it.
+    /// Replaces the old inline "Use PLATE" link; grows out of the circle beside it.
     private func revertCapsule(_ suggested: String) -> some View {
         Button {
             if typing { cancelTyping() }
-            choose(suggested)
+            choose(suggested, enteredByPlayer: false)
         } label: {
             // Never truncated: beside the status it keeps its full width (the status gives way); on its
             // own accessibility-size row it spans the dock.
-            Text("Use \(suggested.uppercased())")
-                .font(.subheadline.weight(.semibold))
+            VStack(spacing: 0) {
+                Text("Use \(suggested.uppercased())").font(.subheadline.weight(.semibold))
+                if !session.candidates.contains(suggested) {
+                    Text("Exploratory").font(.caption2)
+                }
+            }
                 .foregroundStyle(.primary)
                 .lineLimit(stacksRevert ? 2 : 1)
                 .multilineTextAlignment(.center)
@@ -768,6 +816,7 @@ struct SolverBoard: View {
         .glassEffect(.regular.interactive(), in: .capsule)
         .glassEffectID("revert", in: dockNS)
         .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
+        .accessibilityLabel(useLabel(suggested))
         .layoutPriority(1)
     }
 
@@ -813,13 +862,12 @@ struct SolverBoard: View {
     private func paint(_ mark: TileMark) { setMark(mark, at: selected, advance: true) }
 
     private func setMark(_ mark: TileMark, at column: Int, advance: Bool) {
-        playedWord = playedWord ?? session.recommendation
+        guard let word = openWord else { return }
+        if pinned == nil { pinned = PinnedWord(word: word, enteredByPlayer: false) }
         marks[column] = mark
         message = nil
-        if let word = openWord {
-            paintSpeech = "Tile \(column + 1), \(Array(word.uppercased())[column]), \(mark.colorName.lowercased())"
-            speechTick += 1
-        }
+        paintSpeech = "Tile \(column + 1), \(Array(word.uppercased())[column]), \(mark.colorName.lowercased())"
+        speechTick += 1
         guard advance else { return }
         if let next = (1..<5).map({ (column + $0) % 5 }).first(where: { marks[$0] == nil }) {
             selected = next
@@ -839,16 +887,26 @@ struct SolverBoard: View {
         }
     }
 
+    private func guessLabel(_ word: String) -> String {
+        session.candidates.contains(word) ? "Next guess, \(word)" : "Exploratory guess, \(word)"
+    }
+
+    private func useLabel(_ word: String) -> String {
+        let action = "Use \(word.uppercased())"
+        return session.candidates.contains(word) ? action : "\(action) as an exploratory guess"
+    }
+
     /// After Submit, speaks the next guess once it arrives (or the result when the puzzle ends).
     private func announceNextGuess() {
         guard announceNext else { return }
+        guard pinned == nil else { announceNext = false; return }
         if session.finished {
             announceNext = false
             announce(won ? "Solved in \(session.history.count)" : "Out of guesses")
         } else if let word = session.recommendation, !session.currentAdvice.searching {
             announceNext = false
             let count = session.candidates.count
-            announce("Next guess, \(word). \(count.formatted()) \(count == 1 ? "answer" : "answers") left")
+            announce("\(guessLabel(word)). \(count.formatted()) \(count == 1 ? "answer" : "answers") left")
         }
     }
 
@@ -929,9 +987,9 @@ struct SolverBoard: View {
         DispatchQueue.main.async { tileFocus = selected }
     }
 
-    /// One policy for every word change (typed, Possible answers, "Use SALET"): painted colors stay.
-    private func choose(_ word: String) {
-        playedWord = word
+    /// One policy for every word change (typed, Possible answers, "Use PLATE"): painted colors stay.
+    private func choose(_ word: String, enteredByPlayer: Bool = true) {
+        pinned = PinnedWord(word: word, enteredByPlayer: enteredByPlayer)
         if !EntryTuning.keepsMarksOnWordChange { marks = Array(repeating: nil, count: 5) }
         selected = marks.firstIndex(of: nil) ?? selected
         message = nil
@@ -939,7 +997,7 @@ struct SolverBoard: View {
 
     private func clearRow() {
         cancelTyping()
-        playedWord = nil
+        pinned = nil
         marks = Array(repeating: nil, count: 5)
         selected = 0
         message = nil

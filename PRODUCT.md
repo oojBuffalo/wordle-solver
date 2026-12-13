@@ -13,13 +13,13 @@ One player (the owner) solving the daily Wordle. Half the time Wordle runs on th
 An offline Wordle solver. It reads the feedback from each guess, narrows the possible answers, and recommends the next guess from an exact search engine and a precomputed opening book. Success is fewer guesses per puzzle with the least time spent in the app between turns.
 
 ## Positioning
-The advice is proven, not heuristic: the classic opening book (SALET, 3.421 average, 5 max) matches the published lower bound, and an on-device exact search marks each later suggestion Optimal, Provisional or Estimated. The live strategy tree shows every feedback outcome of a guess and the best reply to each.
+By default every suggestion fits all submitted colors and filters. The classic strategy starts with PLATE (3.554 average, 6 max). Players who enable exploratory guesses can use the unrestricted SALET strategy (3.421 average, 5 max). The live strategy tree shows each feedback outcome and its reply under the same rules as the board.
 
 ## Operating Context
 - Used once a day, a few seconds per turn, between Wordle moves. Up to six turns per puzzle.
 - Feedback is five tiles, each gray, yellow or green. Entering them is the core interaction and must work from memory as well as by looking.
 - Custom guesses are allowed: the player may play a word other than the suggestion.
-- Dictionaries: classic normal mode, classic answers only, all accepted words; filters by recent daily answers and word frequency.
+- Classic, Classic answers only and All accepted words support filters by recent daily answers and word frequency.
 
 ## Capabilities and Constraints
 - SwiftUI, iOS 26+ (Liquid Glass), iPhone and iPad. All solving runs on device (C++ engine via Objective-C++ bridge).

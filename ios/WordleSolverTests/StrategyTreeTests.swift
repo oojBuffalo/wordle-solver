@@ -3,8 +3,38 @@ import XCTest
 
 @MainActor
 final class StrategyTreeTests: XCTestCase {
+    func testChangingPolicyRebuildsTheTreeAndRejectsStaleOutcomes() throws {
+        let session = SolverSession()
+        try session.configure(CandidateRules(allowProbes: true), recentWords: [])
+        let tree = StrategyTree(session: session)
+        let oldRoot = try XCTUnwrap(tree.root)
+        tree.focus(on: oldRoot)
+        let oldChild = try XCTUnwrap(oldRoot.children?.first)
+        XCTAssertTrue(oldRoot.exploratory)
+        XCTAssertTrue(tree.canSubmit(oldChild))
+
+        try session.configure(CandidateRules(), recentWords: [])
+        XCTAssertFalse(tree.canSubmit(oldChild))
+        tree.sync()
+        let root = try XCTUnwrap(tree.root)
+        XCTAssertFalse(root === oldRoot)
+        XCTAssertFalse(tree.canSubmit(oldChild))
+        XCTAssertEqual(oldRoot.candidates, root.candidates)
+        XCTAssertEqual(root.advice.word, "plate")
+        XCTAssertFalse(root.exploratory)
+        let children = try XCTUnwrap(root.children)
+        XCTAssertEqual(children.map(\.candidates.count).reduce(0, +), 2_315)
+        for child in children {
+            XCTAssertTrue(tree.canSubmit(child))
+            XCTAssertTrue(child.candidates.contains(try XCTUnwrap(child.advice.word)))
+            XCTAssertFalse(child.exploratory)
+            for answer in child.candidates { XCTAssertEqual(Int(WordleFeedback("plate", answer)), child.pattern) }
+        }
+    }
+
     func testBookTreePartitionsEveryAnswerWithinThePromisedMaximum() throws {
         let session = SolverSession()
+        try session.configure(CandidateRules(allowProbes: true), recentWords: [])
         let tree = StrategyTree(session: session)
         let root = try XCTUnwrap(tree.root)
         XCTAssertEqual(root.advice.word, "salet")
@@ -31,7 +61,7 @@ final class StrategyTreeTests: XCTestCase {
 
     func testBranchSearchesDeliverOptimalAdviceLive() async throws {
         let session = SolverSession()
-        try session.configure(CandidateRules(dictionary: .answersOnly), recentWords: [])
+        try session.configure(CandidateRules(dictionary: .allWords), recentWords: [])
         let tree = StrategyTree(session: session)
         let root = try XCTUnwrap(tree.root)
         XCTAssertTrue(root.advice.detail.hasPrefix("Estimated"), root.advice.detail)
@@ -43,14 +73,14 @@ final class StrategyTreeTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(20))
         }
         XCTAssertTrue(small.advice.detail.hasPrefix("Optimal"), small.advice.detail)
-        XCTAssertNotNil(small.advice.word)
+        XCTAssertTrue(small.candidates.contains(try XCTUnwrap(small.advice.word)))
         // A finished branch is cached, so the board would reuse it instantly.
         XCTAssertEqual(session.instantAdvice(candidates: small.candidates, turns: small.turns), small.advice)
     }
 
     func testFocusedBranchIsSearchedBeforeItsSiblings() async throws {
         let session = SolverSession()
-        try session.configure(CandidateRules(dictionary: .answersOnly), recentWords: [])
+        try session.configure(CandidateRules(dictionary: .allWords), recentWords: [])
         let tree = StrategyTree(session: session)
         let root = try XCTUnwrap(tree.root)
         tree.focus(on: root)

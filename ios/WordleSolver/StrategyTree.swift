@@ -23,6 +23,10 @@ final class StrategyNode: Identifiable {
     }
 
     var solved: Bool { pattern == 242 }
+    var exploratory: Bool {
+        guard !solved, let word = advice.word else { return false }
+        return !candidates.contains(word)
+    }
     var marks: [TileMark] {
         guard let pattern else { return [] }
         return (0..<5).map { TileMark(rawValue: pattern / Int(pow(3.0, Double($0))) % 3)! }
@@ -34,6 +38,7 @@ final class StrategyNode: Identifiable {
 @MainActor @Observable
 final class StrategyTree {
     private(set) var root: StrategyNode?
+    @ObservationIgnored private var positionID: Int?
     @ObservationIgnored private let session: SolverSession
     @ObservationIgnored private let queue = DispatchQueue(label: "local.wordle.Solver.strategy-tree", qos: .userInitiated)
     @ObservationIgnored private var focus: StrategyNode?
@@ -49,15 +54,26 @@ final class StrategyTree {
     /// Mirror the board's advice. A new position rebuilds the tree.
     func sync() {
         let advice = session.currentAdvice
-        if let root, root.candidates == session.candidates, root.turns == session.turnsLeft {
+        if let root, positionID == session.positionID {
             update(root, with: advice)
-            pump()
+            // A replacement guess invalidates the entire path, including the focused branch.
+            if root.children == nil, focus != nil { focus(on: root) } else { pump() }
             return
         }
+        let wasFocused = focus != nil
         stop()
         focus = nil
-        root = StrategyNode(pattern: nil, candidates: session.candidates, turns: session.turnsLeft,
-                            depth: session.history.count, advice: advice)
+        positionID = session.positionID
+        let replacement = StrategyNode(pattern: nil, candidates: session.candidates, turns: session.turnsLeft,
+                                       depth: session.history.count, advice: advice)
+        root = replacement
+        if wasFocused { focus(on: replacement) }
+    }
+
+    /// A tap during a search update must still belong to the board's current guess.
+    func canSubmit(_ child: StrategyNode) -> Bool {
+        positionID == session.positionID && root?.advice.word == session.recommendation &&
+            root?.children?.contains(where: { $0 === child }) == true
     }
 
     /// The user is looking at `node`: build its branches and search for it first.
@@ -93,7 +109,7 @@ final class StrategyTree {
 
     /// Keep the running search only if it serves the focused node; otherwise start the next one.
     private func pump() {
-        guard let focus else { return stop() }
+        guard positionID == session.positionID, let focus else { return stop() }
         // The focused node first, then its branches smallest first, since those finish fastest.
         let wanted = ([focus] + (focus.children ?? []).reversed()).filter { $0 !== root && $0.advice.searching }
         if let running, wanted.contains(where: { $0 === running.node }) { return }
@@ -102,6 +118,7 @@ final class StrategyTree {
         guard let job = session.exactSearch(candidates: next.candidates, turns: next.turns, on: queue, deliver: {
             [weak self] job, result in
             guard let self, self.running?.job === job else { return }
+            guard self.positionID == self.session.positionID else { return self.stop() }
             self.update(next, with: result)
             if !result.searching {
                 self.running = nil
@@ -139,6 +156,7 @@ struct StrategyTreeScreen: View {
     let apply: (GuessRow) -> Void
     let onClose: () -> Void
     @State private var tree: StrategyTree
+    @State private var route: [StrategyBranch] = []
 
     init(session: SolverSession, apply: @escaping (GuessRow) -> Void, onClose: @escaping () -> Void) {
         self.session = session
@@ -147,14 +165,30 @@ struct StrategyTreeScreen: View {
         _tree = State(initialValue: StrategyTree(session: session))
     }
 
+    /// A provisional ancestor may be replaced while its descendants are on screen.
+    /// Keep only the branches still reachable from the current root.
+    private var firstInvalidBranch: Int? {
+        var parent = tree.root
+        for (index, branch) in route.enumerated() {
+            guard parent?.children?.contains(where: { $0 === branch.node }) == true else { return index }
+            parent = branch.node
+        }
+        return nil
+    }
+
     var body: some View {
-        Group {
-            if let root = tree.root {
-                StrategyNodeView(node: root, tree: tree, path: [], apply: apply, onClose: onClose)
+        NavigationStack(path: $route) {
+            Group {
+                if let root = tree.root {
+                    StrategyNodeView(node: root, tree: tree, path: [], apply: apply, onClose: onClose)
+                }
+            }
+            .navigationDestination(for: StrategyBranch.self) { branch in
+                StrategyNodeView(node: branch.node, tree: tree, path: branch.path, apply: apply, onClose: onClose)
             }
         }
-        .navigationDestination(for: StrategyBranch.self) { branch in
-            StrategyNodeView(node: branch.node, tree: tree, path: branch.path, apply: apply, onClose: onClose)
+        .onChange(of: firstInvalidBranch) { _, first in
+            if let first { route = Array(route.prefix(first)) }
         }
         .onChange(of: session.currentAdvice) { tree.sync() }
     }
@@ -196,8 +230,10 @@ private struct StrategyNodeView: View {
         // Same thumb zone as the board's Submit; the outcomes scroll beneath it.
         .safeAreaBar(edge: .bottom) {
             if path.count == 1, let row = path.first {
-                Button { apply(row) } label: {
-                    Text("Submit these colors")
+                Button {
+                    if tree.canSubmit(node) { apply(row) }
+                } label: {
+                    Text("Submit colors for \(row.word.uppercased())")
                         .font(.headline)
                         .foregroundStyle(Color(uiColor: .systemBackground))
                 }
@@ -225,6 +261,7 @@ private struct StrategyNodeView: View {
         if node.solved { return "Solved" }
         if node.turns == 0 { return "Out of guesses" }
         guard let word = node.advice.word?.uppercased() else { return "Searching…" }
+        if node.exploratory { return "\(word) · Exploratory guess" }
         return path.isEmpty ? "If you play \(word)" : "Then \(word)"
     }
 
@@ -261,7 +298,8 @@ private struct StrategyNodeView: View {
                 HStack(spacing: 6) {
                     ForEach(0..<5, id: \.self) { index in
                         Button {
-                            if index == selected, let mark = filter[index] { filter[index] = mark.next } else { selected = index }
+                            if index == selected { filter[index] = filter[index]?.next ?? .absent }
+                            else { selected = index }
                         } label: {
                             Tile(letter: letters[index], mark: filter[index], selected: index == selected).frame(maxWidth: 48)
                         }
@@ -333,7 +371,8 @@ private struct StrategyNodeView: View {
         let count = "\(child.candidates.count) possible \(child.candidates.count == 1 ? "answer" : "answers")"
         if child.turns == 0 { return "\(count). Out of guesses." }
         if let word = child.advice.word {
-            return "\(count). Then play \(word).\(child.advice.searching ? " Provisional." : "")"
+            let next = child.exploratory ? "Exploratory guess, \(word)" : "Then play \(word)"
+            return "\(count). \(next).\(child.advice.searching ? " Provisional." : "")"
         }
         return "\(count). \(child.advice.searching ? "Next guess pending." : "Next guess unavailable.")"
     }
@@ -350,7 +389,8 @@ private struct BranchRow: View {
                     .font(.headline)
                     .tracking(child.advice.word != nil && !child.solved && child.turns > 0 ? 1 : 0)
                 if !child.solved {
-                    Text("\(child.candidates.count.formatted()) \(child.candidates.count == 1 ? "answer" : "answers")")
+                    let count = "\(child.candidates.count.formatted()) \(child.candidates.count == 1 ? "answer" : "answers")"
+                    Text(child.exploratory ? "Exploratory guess · \(count)" : count)
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }

@@ -28,12 +28,31 @@ struct Advice: Equatable {
 }
 
 private struct DictionaryData {
+    private typealias Book = [[String]: (advice: Advice, budget: Int)]
     let catalog: WordCatalog
-    let book: [[String]: Advice]
+    private let strictBook: Book
+    private let probeBook: Book
 
     init(bundle: Bundle) throws {
-        catalog = try WordCatalog(bundle: bundle)
-        guard let bookURL = bundle.url(forResource: "book", withExtension: "txt") else {
+        let catalog = try WordCatalog(bundle: bundle)
+        self.catalog = catalog
+        strictBook = try Self.loadBook(bundle: bundle, catalog: catalog, allowProbes: false)
+        probeBook = try Self.loadBook(bundle: bundle, catalog: catalog, allowProbes: true)
+    }
+
+    func bookAdvice(for words: [String], turns: Int, rules: CandidateRules) -> Advice? {
+        // The unrestricted book may use any accepted word, even several guesses down the tree.
+        if rules.allowProbes && rules.dictionary == .answersOnly { return nil }
+        let book = rules.allowProbes ? probeBook : strictBook
+        // A branch reached sooner than in the book may have a better solution with the extra turns.
+        guard let entry = book[words], let worst = entry.advice.worst,
+              worst <= turns, turns <= entry.budget else { return nil }
+        return entry.advice
+    }
+
+    private static func loadBook(bundle: Bundle, catalog: WordCatalog, allowProbes: Bool) throws -> Book {
+        let name = allowProbes ? "book" : "strict-book"
+        guard let bookURL = bundle.url(forResource: name, withExtension: "txt") else {
             throw SolverError("The bundled opening strategy is missing.")
         }
         let paths = try String(contentsOf: bookURL, encoding: .utf8).split(whereSeparator: \.isNewline)
@@ -44,24 +63,29 @@ private struct DictionaryData {
               paths.allSatisfy({ $0.allSatisfy(legalWords.contains) }) else {
             throw SolverError("The bundled opening strategy does not match the answers.")
         }
-        var entries = [[String]: Advice]()
+        var entries = Book()
         func visit(_ paths: [[String]], depth: Int) throws {
             guard paths.count > 1 else { return }
-            guard paths.allSatisfy({ $0.indices.contains(depth) }), let first = paths.first else {
+            guard let first = paths.first, first.indices.contains(depth) else {
                 throw SolverError("The bundled opening strategy is incomplete.")
             }
             let guess = first[depth]
             let group = paths.compactMap(\.last)
+            guard paths.allSatisfy({ $0.indices.contains(depth) && $0[depth] == guess }),
+                  allowProbes || group.contains(guess) else {
+                throw SolverError("The bundled opening strategy disagrees with the remaining answers.")
+            }
             let costs = paths.map { $0.count - depth }
-            entries[group] = .optimal(guess, solved: group.count, count: group.count,
-                                      total: costs.reduce(0, +), worst: costs.max()!)
+            let advice = Advice.optimal(guess, solved: group.count, count: group.count,
+                                        total: costs.reduce(0, +), worst: costs.max()!)
+            entries[group] = (advice, 6 - depth)
             let branches = Dictionary(grouping: paths) { WordleFeedback(guess, $0.last!) }
             for (pattern, branch) in branches where pattern != 242 {
                 try visit(branch, depth: depth + 1)
             }
         }
         try visit(paths, depth: 0)
-        book = entries
+        return entries
     }
 }
 
@@ -79,6 +103,8 @@ final class SolverSession {
     @ObservationIgnored private var search: SolverSearch?
     @ObservationIgnored var onBoardChange: ((SolverSession, Bool) -> Void)?
     private(set) var history: [GuessRow] = []
+    /// Invalidates branch searches and their UI when the board or its rules change.
+    private(set) var positionID = 0
     private(set) var rules = CandidateRules()
     private(set) var recentWords: Set<String> = []
 
@@ -95,6 +121,9 @@ final class SolverSession {
         guard let catalog = Self.dictionary?.catalog else { return [] }
         return rules.dictionary == .answersOnly ? catalog.answers : catalog.allWords
     }
+
+    /// Dictionary browsing follows the filters, independently of guesses in this puzzle.
+    var browseWords: [String] { positions.first?.candidates ?? [] }
 
     func frequency(of word: String) -> WordFrequency? { Self.dictionary?.catalog.frequencies[word.lowercased()] }
 
@@ -182,7 +211,9 @@ final class SolverSession {
 
     func restore(rows: [GuessRow], rules: CandidateRules, recentWords: Set<String>) throws {
         let newPositions = try replay(rows, rules: rules, recentWords: recentWords)
-        if self.rules.dictionary != rules.dictionary { cache.removeAll() }
+        if self.rules.dictionary != rules.dictionary || self.rules.allowProbes != rules.allowProbes {
+            cache.removeAll()
+        }
         self.rules = rules
         self.recentWords = rules.recent == .any ? [] : recentWords
         history = rows
@@ -205,8 +236,8 @@ final class SolverSession {
             }
             // Reapply the opening book's promised deadline when restoring a played board.
             var remaining = 6 - index - 1
-            if rules.dictionary != .answersOnly, let known = data.book[words], known.word == row.word,
-               let worst = known.worst, worst <= turns {
+            if let known = data.bookAdvice(for: words, turns: turns, rules: rules),
+               known.word == row.word, let worst = known.worst {
                 remaining = min(remaining, worst - 1)
             }
             words = matches(row.word, marks: row.marks.map(Optional.some), among: words)
@@ -220,6 +251,7 @@ final class SolverSession {
     }
 
     private func recommend() {
+        positionID += 1
         search?.cancel()
         search = nil
         guard let position = positions.last else { return }
@@ -251,8 +283,7 @@ final class SolverSession {
             return .optimal(words[0], solved: 1, count: 1, total: 1, worst: 1)
         } else if turns == 1 {
             return .optimal(words[0], solved: 1, count: words.count, total: words.count, worst: 1)
-        } else if rules.dictionary != .answersOnly, let known = dictionary.book[words],
-                  let worst = known.worst, worst <= turns {
+        } else if let known = dictionary.bookAdvice(for: words, turns: turns, rules: rules) {
             return known
         } else if let previous = cache[Position(candidates: words, turns: turns)] {
             return previous
@@ -268,27 +299,28 @@ final class SolverSession {
     func exactSearch(candidates: [String], turns: Int, on queue: DispatchQueue,
                      deliver: @escaping @MainActor (SolverSearch, Advice) -> Void) -> SolverSearch? {
         guard let catalog = Self.dictionary?.catalog else { return nil }
-        let path = rules.dictionary == .answersOnly ? catalog.answersPath : catalog.guessesPath
+        let path = rules.allowProbes ? (rules.dictionary == .answersOnly ? catalog.answersPath : catalog.guessesPath) : nil
         let position = Position(candidates: candidates, turns: turns)
-        let dictionary = rules.dictionary
+        let boardID = positionID
         let job = SolverSearch()
         queue.async { [weak self] in
             do {
                 try job.run(guessesPath: path, candidates: candidates, turns: turns) { word, solved, total, worst in
                     DispatchQueue.main.async { [weak self] in
+                        guard let self, self.positionID == boardID else { return }
                         if solved < 0 {
                             deliver(job, Advice(word: word, detail: "Provisional · exact search in progress", searching: true))
                         } else {
                             let result = Advice.optimal(word, solved: solved, count: candidates.count,
                                                         total: total, worst: worst)
-                            // A dictionary switch clears the cache; a late result from the old one must not return.
-                            if self?.rules.dictionary == dictionary { self?.cache[position] = result }
+                            self.cache[position] = result
                             deliver(job, result)
                         }
                     }
                 }
             } catch {
-                DispatchQueue.main.async {
+                DispatchQueue.main.async { [weak self] in
+                    guard self?.positionID == boardID else { return }
                     deliver(job, Advice(detail: "Search unavailable. \(error.localizedDescription)"))
                 }
             }

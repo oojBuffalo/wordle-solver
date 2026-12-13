@@ -17,6 +17,7 @@ int WordleFeedback(const char *guess, const char *answer);
 namespace wordle {
 // A preview has solved == -1. A final result has worst == 0 if a win is unguaranteed.
 using Update = std::function<void(const std::string& guess, int solved, int64_t total, int worst)>;
+// A null guesses_path restricts each guess to the answers still possible at that node.
 void search(const char* guesses_path, std::istream& candidates, int turns,
             const Update& update, const std::atomic_bool& cancelled);
 }

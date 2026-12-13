@@ -40,7 +40,12 @@ struct AnswerList: View {
             }
         }
         .overlay {
-            if matches.isEmpty {
+            if words.isEmpty {
+                ContentUnavailableView(fitsColors ? "No answers fit these colors" : "No possible answers",
+                                       systemImage: "square.grid.3x3",
+                                       description: Text(fitsColors ? "Check the colors or adjust your filters."
+                                                         : "Adjust your dictionary or filters."))
+            } else if matches.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
         }
@@ -81,8 +86,9 @@ struct SolverHelp: View {
             Section {
                 ForEach(TileMark.allCases, id: \.self) { mark in
                     Label {
-                        Text(mark == .correct ? "Green: right letter, right spot" :
-                                mark == .misplaced ? "Yellow: in the word, wrong spot" : "Gray: not in the word")
+                        Text(mark == .correct ? "Green means the letter is in the right spot." :
+                                mark == .misplaced ? "Yellow means the letter belongs elsewhere." :
+                                "Gray means no more copies of that letter are left.")
                     } icon: {
                         Image(systemName: mark.symbol)
                             .font(.caption.weight(.bold))
@@ -91,7 +97,15 @@ struct SolverHelp: View {
                             .background(mark.color(onCard: true))
                     }
                 }
-            } header: { Text("Colors") }
+            } header: { Text("Colors") } footer: {
+                Text("If you guess two Ls and only one is green or yellow, the answer has exactly one L.")
+            }
+
+            Section {
+                Text("By default, every suggestion is a possible answer that matches all submitted colors and your filters.")
+                Text("Some newer answers are missing from the original Classic list. If no answer fits, check the colors and filters, then try All accepted words.")
+                Text("Turn on “Allow exploratory guesses” in Dictionary & filters to try words that can rule out answers even when they can’t be the answer. These guesses may break Hard Mode rules.")
+            } header: { Text("Suggestions") }
 
             Section {
                 Text("Played something else? Tap the keyboard button at the bottom (or press ⌘K on a hardware keyboard) and type it: the letters fill the open row and the keyboard steps aside after the fifth. Colors you already painted stay. You can also pick the word from the possible answers.")

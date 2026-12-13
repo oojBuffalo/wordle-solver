@@ -15,7 +15,7 @@
     _cancelled.store(true, std::memory_order_relaxed);
 }
 
-- (BOOL)runWithGuessesPath:(NSString *)path
+- (BOOL)runWithGuessesPath:(nullable NSString *)path
                 candidates:(NSArray<NSString *> *)candidates
                      turns:(NSInteger)turns
                     update:(void (^)(NSString *, NSInteger, NSInteger, NSInteger))update

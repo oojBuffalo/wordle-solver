@@ -31,19 +31,19 @@ def feedback(guess: str, answer: str) -> str:
     return "".join(marks)
 
 
-def load_book():
+def load_book(allow_probes=False):
     paths = {}
-    for line in (DATA / "book.txt").read_text().splitlines():
+    filename = "book.txt" if allow_probes else "strict-book.txt"
+    for line in (DATA / filename).read_text().splitlines():
         path = line.split()
         paths[path[-1]] = path
 
     book = {}
 
     def visit(answers, depth):
-        # In normal mode a candidate set has the same continuations after any history.
         (guess,) = {paths[answer][depth] for answer in answers}
         costs = [len(paths[answer]) - depth for answer in answers]
-        book[frozenset(answers)] = (guess, sum(costs), max(costs))
+        book[frozenset(answers)] = (guess, sum(costs), max(costs), TURN_LIMIT - depth)
         branches = defaultdict(list)
         for answer in answers:
             if answer != guess:
@@ -56,14 +56,20 @@ def load_book():
 
 
 class Session:
-    def __init__(self):
+    def __init__(self, *, allow_probes=False):
         self.answers = tuple((DATA / "answers.txt").read_text().split())
         self.guesses = frozenset((DATA / "guesses.txt").read_text().split())
-        self._book = load_book()
+        self._allow_probes = allow_probes
+        self._book = load_book(allow_probes)
         self._search = None
         self._results = {}
         self.history = []
         self.reset()
+
+    @property
+    def allow_probes(self):
+        """The strategy book, cached proofs and deadlines all belong to this policy."""
+        return self._allow_probes
 
     @property
     def candidates(self):
@@ -120,6 +126,9 @@ class Session:
         mean = total / len(self.candidates)
         self.detail = f"Optimal · {mean:.3f} avg · {worst} max"
 
+    def _can_suggest(self, word):
+        return word in (self.guesses if self.allow_probes else self.candidates)
+
     def _recommend(self):
         self.close()
         self.recommendation = None
@@ -135,9 +144,12 @@ class Session:
             self._optimal(self.candidates[0], 1, 1)
             return
         book = self._book.get(frozenset(self.candidates))
-        if book is not None and book[2] <= turns:
-            self._optimal(*book)
-            return
+        if book is not None:
+            # Reaching a branch earlier can make a cheaper, deeper plan possible.
+            guess, total, worst, budget = book
+            if worst <= turns <= budget and self._can_suggest(guess):
+                self._optimal(guess, total, worst)
+                return
 
         cached = self._results.get((candidates, turns))
         if cached:
@@ -145,9 +157,10 @@ class Session:
             return
         self.detail = "Searching for an optimal guess…"
         self._buffer = b""
+        pool = str(DATA / "guesses.txt") if self.allow_probes else "--candidates-only"
         try:
             self._search = subprocess.Popen(
-                [str(ROOT / "wordle-engine"), str(DATA / "guesses.txt"), str(turns)],
+                [str(ROOT / "wordle-engine"), pool, str(turns)],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             )
             try:
@@ -172,6 +185,13 @@ class Session:
         while b"\n" in self._buffer:
             line, self._buffer = self._buffer.split(b"\n", 1)
             kind, guess, *stats = line.decode("ascii").split("\t")
+            if not self._can_suggest(guess):
+                if kind == "preview":
+                    continue
+                self.close()
+                self.recommendation = None
+                self.detail = "Search returned an invalid guess. Rebuild with make."
+                return True
             if kind == "preview":
                 self.recommendation = guess
                 self.detail = "Provisional · exact search in progress"

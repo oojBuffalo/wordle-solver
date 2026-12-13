@@ -81,6 +81,26 @@ final class PlayArchiveTests: XCTestCase {
         XCTAssertEqual(Set(nextSession.candidates), recentWords)
     }
 
+    func testChangingSuggestionPolicyKeepsTheSavedHistoryWindow() throws {
+        let file = try archiveURL()
+        let archive = PlayArchive(file: file)
+        let game = SolverSession()
+        archive.attach(to: game)
+        let recent: Set<String> = ["apple", "ample"]
+        var rules = CandidateRules(recent: .only, interval: 1, allowProbes: true)
+        try game.configure(rules, recentWords: recent)
+        try game.submit("allee", marks: [.correct, .misplaced, .absent, .absent, .correct])
+
+        let library = PuzzleLibrary(archive: PlayArchive(file: file))
+        XCTAssertTrue(library.session.rules.allowProbes)
+        rules.allowProbes = false
+        XCTAssertEqual(library.recentWords(for: rules), recent)
+        try library.session.configure(rules, recentWords: library.recentWords(for: rules))
+        XCTAssertEqual(Set(library.session.candidates), recent)
+        XCTAssertEqual(library.session.history, game.history)
+        XCTAssertEqual(PlayArchive(file: file).activePlay?.rules, rules)
+    }
+
     func testCorruptFileIsPreservedWhenNewGameIsSaved() throws {
         let file = try archiveURL()
         let invalid = Data("damaged data".utf8)
